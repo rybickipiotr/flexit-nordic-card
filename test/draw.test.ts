@@ -62,6 +62,14 @@ test("temperatures of still air are dimmed", () => {
   assert.doesNotMatch(draw(), /class="temps dim"/);
 });
 
+test("the names of the parts include their readings, because a screen reader hears nothing else", () => {
+  const picture = draw();
+  for (const name of ["Nawiewane 21,5°", "Czerpane 9,8°", "Wentylator nawiewu 35%, 1652 rpm", "Nagrzewnica 0 W",
+    "Wilgotność wywiewu 49%", "Filtr nawiewu 114 dni", "Filtr wywiewu", "Rotor 5%"]) {
+    assert.ok(picture.replaceAll("\u00a0", " ").includes(`aria-label="${name}"`), name);
+  }
+});
+
 test("an overdue filter is marked", () => {
   assert.match(draw({}, -3), /class="days overdue"[^>]*>wymień</);
 });

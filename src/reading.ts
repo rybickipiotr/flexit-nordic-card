@@ -22,7 +22,8 @@ export interface FanSetpoints {
 export interface Reading {
   online: boolean;
   off: boolean;
-  hood: boolean;
+  /** Unknown when the switch is missing or does not answer. */
+  hood?: boolean;
   preset?: string;
   presets: string[];
   temps: Partial<Record<"outside" | "supply" | "extract" | "exhaust", Temperature>>;
@@ -81,7 +82,7 @@ export function read(hass: Hass, map: EntityMap, config: Pick<CardConfig, "power
   return {
     online: climate !== undefined,
     off: climate?.state === "off",
-    hood: isOn("hood"),
+    hood: ["on", "off"].includes(state(map.hood)?.state ?? "") ? isOn("hood") : undefined,
     preset,
     presets: (climate?.attributes.preset_modes as string[] | undefined) ?? [],
     temps: {

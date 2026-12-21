@@ -78,6 +78,12 @@ const api = {
   /** Makes the n-th service call fail. */
   failAt: 0,
   hass: undefined as Hass | undefined,
+  /** Home Assistant reports something new. */
+  async update(options: FixtureOptions) {
+    const card = document.querySelector("flexit-nordic-card") as HTMLElement & { hass: Hass; updateComplete: Promise<unknown> };
+    card.hass = { ...fixture(options), callService: card.hass.callService };
+    await card.updateComplete;
+  },
   async show({ scene = "now", model = "S7 SW RER", language = "pl", theme = "dark", width = 1200, ...config }: Show = {}) {
     calls.length = 0;
     document.body.className = theme;

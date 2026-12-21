@@ -93,7 +93,7 @@ function explain(plant: string, r: Reading, x: Texts): string | undefined {
     case "free_cooling":
       return join(
         r.freeCoolingTarget
-          ? x.t("status.cooling.target", { target: x.n(r.freeCoolingTarget.value) })
+          ? x.t("status.cooling.target", { target: x.n(r.freeCoolingTarget.value, r.freeCoolingTarget.value % 1 ? 1 : 0) })
           : x.t("status.cooling.text"),
         r.rotor === 0 && x.t("status.cooling.rotor"),
       );

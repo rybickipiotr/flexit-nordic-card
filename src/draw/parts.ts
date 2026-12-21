@@ -47,7 +47,10 @@ export const airCycle = ({ rpm, percent }: Fan) =>
   cycle(percent ?? (rpm === undefined ? undefined : rpm / RPM_PER_PERCENT), 56);
 export const rotorCycle = (speed: number | undefined, seconds: number) => cycle(speed, seconds);
 
-/** A part that opens the details of its entity. The content starts with its area. */
+/**
+ * A part that opens the details of its entity. The content starts with its area.
+ * A screen reader hears only the name, so it has to include the reading.
+ */
 export function tappable(view: View, key: Key, name: string, content: unknown): TemplateResult {
   const open = () => view.tap(key);
   const onKey = (event: KeyboardEvent) => {
@@ -55,7 +58,7 @@ export function tappable(view: View, key: Key, name: string, content: unknown): 
     event.preventDefault();
     open();
   };
-  return svg`<g class="tap" role="button" tabindex="0" aria-label=${name} @click=${open} @keydown=${onKey}>${content}</g>`;
+  return svg`<g class="tap" role="button" tabindex="0" aria-label="${name}" @click=${open} @keydown=${onKey}>${content}</g>`;
 }
 
 export function stream(path: string, temperature: Temperature | undefined, seconds: string | undefined, front = false) {
@@ -83,6 +86,15 @@ export function fan(x: number, y: number, speed: Fan) {
 export function airName(x: Texts, air: "supply" | "extract" | "outside" | "exhaust", at: number, y: number, anchor = "middle") {
   return svg`<text class="name wide" text-anchor=${anchor} x=${at} y=${y}>${x.t(`air.${air}`)}</text>
     <text class="name narrow" text-anchor=${anchor} x=${at} y=${y}>${x.t(`air.${air}.short`)}</text>`;
+}
+
+/** The name of a part with its reading, if there is one. */
+export const named = (name: string, reading: string) => (reading ? `${name} ${reading}` : name);
+
+export function fanName(view: View, key: "supplyFan" | "exhaustFan"): string {
+  const { percent, rpm } = view.r[key];
+  const speed = [percent !== undefined && view.x.p(percent), rpm !== undefined && `${view.x.n(rpm)} rpm`];
+  return named(view.x.t(key === "supplyFan" ? "fan.supply" : "fan.exhaust"), speed.filter(Boolean).join(", "));
 }
 
 export function fanLabel(view: View, key: "supplyFan" | "exhaustFan", x: number, y: number) {

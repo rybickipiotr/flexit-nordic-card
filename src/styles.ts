@@ -190,6 +190,10 @@ export const styles = css`
   @media (prefers-reduced-motion: reduce) {
     button.waiting { animation: none; opacity: 0.75; }
   }
+  .hint {
+    margin-top: 8px;
+    color: var(--secondary-text-color);
+  }
   .confirm {
     display: flex;
     flex-wrap: wrap;

@@ -1,7 +1,7 @@
 import { nothing, svg, type TemplateResult } from "lit";
 import type { Side } from "../types.ts";
 import {
-  airCycle, airName, DEFS, fan, fanLabel, mirror, rotorText, stream, tappable, temperatureText, type View,
+  airCycle, airName, DEFS, fan, fanLabel, fanName, mirror, named, rotorText, stream, tappable, temperatureText, type View,
 } from "./parts.ts";
 
 /** A diagram of the four air streams for units without their own drawing. It does not look like any cabinet. */
@@ -38,12 +38,12 @@ export function neutral(side: Side, view: View): TemplateResult {
     <!-- labels -->
     ${(["extract", "supply", "exhaust", "outside"] as const).map((air) => {
       const { x: at, y, anchor } = LABEL[air];
-      return tappable(view, air, x.t(`air.${air}`), svg`
+      return tappable(view, air, named(x.t(`air.${air}`), temperatureText(view, r.temps[air])), svg`
         ${m.area(anchor === "start" ? 20 : 480, y - 20, 120, 60)}${airName(x, air, m.x(at), y, m[anchor])}
         <g class="temps ${r.still ? "dim" : ""}"><text class="big" text-anchor=${m[anchor]} x=${m.x(at)} y=${y + 32}>${temperatureText(view, r.temps[air])}</text></g>`);
     })}
-    ${tappable(view, "exhaustFan", x.t("fan.exhaust"), svg`${m.area(380, 76, 100, 134)}${fanLabel(view, "exhaustFan", m.x(440), 188)}`)}
-    ${tappable(view, "supplyFan", x.t("fan.supply"), svg`${m.area(142, 226, 100, 134)}${fanLabel(view, "supplyFan", m.x(180), 338)}`)}
+    ${tappable(view, "exhaustFan", fanName(view, "exhaustFan"), svg`${m.area(380, 76, 100, 134)}${fanLabel(view, "exhaustFan", m.x(440), 188)}`)}
+    ${tappable(view, "supplyFan", fanName(view, "supplyFan"), svg`${m.area(142, 226, 100, 134)}${fanLabel(view, "supplyFan", m.x(180), 338)}`)}
     ${r.rotor === undefined ? nothing : tappable(view, "rotor", rotorText(view), svg`
       <rect class="display" x="252" y="176" width="116" height="38" rx="4"></rect>
       ${m.area(245, 80, 130, 230)}<text class="mid light" x="310" y="201">${rotorText(view)}</text>`)}

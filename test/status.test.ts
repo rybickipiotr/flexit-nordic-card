@@ -106,6 +106,7 @@ test("the humidity threshold is mentioned only when it is known", () => {
 test("the rotor stands still only when it does", () => {
   assert.match(plant("free_cooling", { set: { heat_exchanger_speed: "0" } }).text!, /Rotor stoi/);
   assert.doesNotMatch(plant("free_cooling").text!, /Rotor/);
+  assert.match(plant("free_cooling", { set: { free_cooling_extract_air_setpoint: "21.5" } }).text!, /do 21,5°/);
 });
 
 test("no text leaves a placeholder, in any language and with any value missing", () => {

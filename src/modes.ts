@@ -12,21 +12,25 @@ const PRESETS: Mode[] = ["away", "home", "high", "fireplace"];
 
 export function activeMode(r: Reading): Mode | undefined {
   if (r.off) return "off";
+  if (r.preset === "fireplace") return "fireplace";
   // The integration reports the cooker hood mode as the high preset.
   if (r.hood) return "hood";
   return PRESETS.find((mode) => mode === r.preset);
 }
 
-export function availableModes(r: Reading, map: EntityMap): Mode[] {
-  return [...PRESETS.filter((mode) => r.presets.includes(mode)), ...(map.hood ? (["hood"] as const) : []), "off"];
+export function availableModes(r: Reading): Mode[] {
+  const hood: Mode[] = r.hood === undefined ? [] : ["hood"];
+  return [...PRESETS.filter((mode) => r.presets.includes(mode)), ...hood, "off"];
 }
 
 /**
  * The service calls that change the mode, in order. The integration itself ends
  * the fireplace mode only when another preset is chosen, and never ends the cooker
- * hood mode, so the card has to do that first.
+ * hood mode, so the card has to do that first. The switch of the cooker hood can
+ * be on in any mode, so it is checked separately.
  */
-export function commands(from: Mode | undefined, to: Mode, map: EntityMap): ServiceCall[] {
+export function commands(r: Reading, to: Mode, map: EntityMap): ServiceCall[] {
+  const from = activeMode(r);
   // Choosing the fireplace preset again would switch it off.
   if (from === to) return [];
 
@@ -47,7 +51,7 @@ export function commands(from: Mode | undefined, to: Mode, map: EntityMap): Serv
   });
 
   const calls: ServiceCall[] = [];
-  if (from === "hood") calls.push(hood("turn_off"));
+  if (r.hood && to !== "hood") calls.push(hood("turn_off"));
   if (from === "fireplace" && (to === "hood" || to === "off")) calls.push(preset("home"));
   // Both are temporary modes on top of running ventilation.
   if (from === "off" && (to === "hood" || to === "fireplace")) calls.push(fans("fan_only"));
@@ -56,4 +60,10 @@ export function commands(from: Mode | undefined, to: Mode, map: EntityMap): Serv
   else if (to === "off") calls.push(fans("off"));
   else calls.push(preset(to));
   return calls;
+}
+
+/** The text of an error of a service call; a lost connection has only a number. */
+export function failure(error: unknown): string | undefined {
+  const { message, error: nested } = (error ?? {}) as { message?: unknown; error?: { message?: unknown } };
+  return [message, nested?.message].find((text): text is string => typeof text === "string" && text !== "");
 }

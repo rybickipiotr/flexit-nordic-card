@@ -4,12 +4,14 @@ import { mkdir } from "node:fs/promises";
 import { after, before, test } from "node:test";
 import { chromium, type Browser, type Page } from "playwright-core";
 import type { Show } from "../dev/mock.ts";
+import type { FixtureOptions } from "./fixture.ts";
 
 declare const preview: {
   calls: string[];
   scenes: string[];
   failAt: number;
   show(options: Show): Promise<HTMLElement>;
+  update(options: FixtureOptions): Promise<void>;
 };
 
 let browser: Browser;
@@ -25,6 +27,7 @@ before(async () => {
   page.on("console", (message) => {
     if (["error", "warning"].includes(message.type())) errors.push(message.text());
   });
+  await page.clock.install();
   await page.goto(new URL("../dev/index.html", import.meta.url).href);
 });
 after(async () => {
@@ -33,6 +36,8 @@ after(async () => {
 });
 
 const show = (options: Show = {}) => page.evaluate(async (o) => void (await preview.show(o)), options);
+const report = (options: FixtureOptions) => page.evaluate((o) => preview.update(o), options);
+const HOME = { climate: { preset_mode: "home" } };
 const calls = () => page.evaluate(() => [...preview.calls]);
 const card = () => page.locator("flexit-nordic-card");
 const text = () => card().locator("ha-card").innerText();
@@ -145,6 +150,64 @@ test("a failed command stops the sequence, says so and returns to the real mode"
   assert.deepEqual(await calls(), ["climate set_preset_mode home"]);
   assert.match(await card().getByRole("alert").innerText(), /Nie udało się.*no answer/);
   assert.equal(await button(/^Kominek/).getAttribute("aria-pressed"), "true");
+});
+
+test("a failure in the middle stops the rest", async () => {
+  await show({ scene: "fireplace" });
+  await page.evaluate(() => { preview.failAt = 2; });
+  await button(/^Wyłącz/).click();
+  await button("Wyłącz wentylację").click();
+  await card().getByRole("alert").waitFor();
+  await page.evaluate(() => { preview.failAt = 0; });
+  assert.deepEqual(await calls(), ["climate set_preset_mode home", "climate set_hvac_mode off"]);
+  // The first command did work, and Home Assistant says so a moment later.
+  await report(HOME);
+  assert.equal(await card().getByRole("alert").count(), 1);
+  assert.equal(await button(/^Dom/).getAttribute("aria-pressed"), "true");
+});
+
+test("until the unit confirms a change, no other can be started", async () => {
+  await show();
+  await button("Wyłącz").click();
+  await button("Wyłącz wentylację").click();
+  assert.match(await text(), /Czekam na potwierdzenie/);
+  for (const mode of [/^Dom/, /^Kominek/, /^Okap/, /^Wyłącz/]) assert.ok(await button(mode).isDisabled());
+
+  await report({ climate: { preset_mode: "none" }, set: { flexit_bacnet: "off" } });
+  assert.doesNotMatch(await text(), /Czekam na potwierdzenie/);
+  assert.equal(await button(/^Wyłącz/).getAttribute("aria-pressed"), "true");
+  await button(/^Dom/).click();
+  assert.deepEqual(await calls(), ["climate set_hvac_mode off", "climate set_preset_mode home"]);
+});
+
+test("without a confirmation the card says so and unlocks, also after leaving the view", async () => {
+  await show();
+  await button(/^Dom/).click();
+  await page.evaluate(() => {
+    const main = document.querySelector("main")!;
+    const element = main.firstChild!;
+    element.remove();
+    main.append(element);
+  });
+  await page.clock.fastForward(131_000);
+  assert.match(await card().getByRole("alert").innerText(), /nie potwierdziła/);
+  assert.ok(await button(/^Dom/).isEnabled());
+  assert.equal(await button(/^Poza domem/).getAttribute("aria-pressed"), "true");
+
+  await report(HOME);
+  assert.equal(await card().getByRole("alert").count(), 0);
+});
+
+test("a forgotten question about switching off goes away", async () => {
+  await show();
+  await button("Wyłącz").click();
+  await page.clock.fastForward(31_000);
+  assert.equal(await button("Wyłącz wentylację").count(), 0);
+
+  await button("Wyłącz").click();
+  await report(HOME);
+  assert.equal(await button("Wyłącz wentylację").count(), 0);
+  assert.deepEqual(await calls(), []);
 });
 
 test("read_only hides the controls and hide removes a section", async () => {

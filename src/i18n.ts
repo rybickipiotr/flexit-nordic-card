@@ -79,6 +79,8 @@ const en = {
   "error.several": "There are several units. Choose one with the device_id option.",
   "error.missing": "There is no device {id}. Check the device_id option.",
   "error.mode": "The mode was not changed: {reason}",
+  "error.connection": "no answer from Home Assistant",
+  "modes.waiting": "Waiting for the unit to confirm…",
   "error.timeout": "The unit did not confirm the change of the mode.",
   "model.unknown": "Model {model} is unknown, so this is a general diagram.",
 };
@@ -166,6 +168,8 @@ const pl: Record<TextKey, string> = {
   "error.several": "Jest kilka central. Wybierz jedną opcją device_id.",
   "error.missing": "Nie ma urządzenia {id}. Sprawdź opcję device_id.",
   "error.mode": "Nie udało się zmienić trybu: {reason}",
+  "error.connection": "Home Assistant nie odpowiada",
+  "modes.waiting": "Czekam na potwierdzenie centrali…",
   "error.timeout": "Centrala nie potwierdziła zmiany trybu.",
   "model.unknown": "Model {model} jest nieznany, więc to schemat ogólny.",
 };

@@ -4,7 +4,7 @@ import { findEntities, pickDevice, type EntityMap, type Key } from "./entities.t
 import { texts, type TextKey, type Texts } from "./i18n.ts";
 import { filterDays, filterMonths, indicators, type Indicator } from "./indicators.ts";
 import { resolveUnit } from "./model.ts";
-import { activeMode, availableModes, commands } from "./modes.ts";
+import { activeMode, availableModes, commands, failure } from "./modes.ts";
 import { read, type Reading } from "./reading.ts";
 import { headline } from "./status.ts";
 import { styles } from "./styles.ts";
@@ -14,6 +14,10 @@ const NAME = "flexit-nordic-card";
 const ALERT_ICON = "M13 14H11V9H13M13 18H11V16H13M1 21H23L12 2L1 21Z";
 /** The integration polls the unit every minute; two missed polls mean that the change did not work. */
 const CONFIRM_MS = 130_000;
+/** A question that nobody answers must not wait for a stray tap. */
+const QUESTION_MS = 30_000;
+/** The effect of the commands before a failed one arrives after the error. */
+const LATE_MS = 5_000;
 
 class FlexitNordicCard extends LitElement {
   static override styles = styles;
@@ -37,6 +41,10 @@ class FlexitNordicCard extends LitElement {
 
   private watched: string[] = [];
   private timer?: ReturnType<typeof setTimeout>;
+  private questionTimer?: ReturnType<typeof setTimeout>;
+  /** The last mode that the unit reported. */
+  private mode?: Mode;
+  private failedAt = 0;
   private observer?: IntersectionObserver;
 
   constructor() {
@@ -72,8 +80,8 @@ class FlexitNordicCard extends LitElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    // The timers go on: Home Assistant shows the same card again after a change of the view.
     this.observer?.disconnect();
-    clearTimeout(this.timer);
   }
 
   /** Home Assistant sets hass on every change in the house; only the unit's own entities matter here. */
@@ -150,18 +158,19 @@ class FlexitNordicCard extends LitElement {
 
   private renderModes(r: Reading, map: EntityMap, x: Texts) {
     const active = activeMode(r);
-    const waiting = this.pending !== undefined && this.pending !== active;
-    const selected = waiting ? this.pending : active;
+    // The next commands depend on the mode that the unit is in, so they have to wait until it is known.
+    const waiting = this.pending !== undefined;
+    const selected = this.pending ?? active;
     return html`<section>
       <h3>${x.t("modes")} <span>${x.t("modes.fans")}</span></h3>
       <div class="modes">
-        ${availableModes(r, map).map((mode) => {
+        ${availableModes(r).map((mode) => {
           const { supply, extract } = r.setpoints[mode] ?? {};
           return html`<button
             aria-pressed=${mode === selected}
             class=${waiting && mode === selected ? "waiting" : ""}
-            ?disabled=${this.busy}
-            @click=${() => this.choose(mode, active, map, x)}
+            ?disabled=${this.busy || waiting}
+            @click=${() => this.choose(mode, r, map, x)}
           >
             ${x.t(`mode.${mode}` as TextKey)}
             ${supply !== undefined && extract !== undefined
@@ -170,10 +179,11 @@ class FlexitNordicCard extends LitElement {
           </button>`;
         })}
       </div>
+      ${waiting ? html`<p class="hint" role="status">${x.t("modes.waiting")}</p>` : nothing}
       ${this.confirmOff
         ? html`<div class="confirm">
             <p>${x.t("off.confirm")}</p>
-            <button class="danger" @click=${() => this.change("off", active, map, x)}>${x.t("off.yes")}</button>
+            <button class="danger" @click=${() => this.change("off", r, map, x)}>${x.t("off.yes")}</button>
             <button @click=${() => (this.confirmOff = false)}>${x.t("off.no")}</button>
           </div>`
         : nothing}
@@ -202,40 +212,47 @@ class FlexitNordicCard extends LitElement {
     </section>`;
   }
 
-  private choose(mode: Mode, active: Mode | undefined, map: EntityMap, x: Texts): void {
-    if (mode === "off" && active !== "off") {
-      this.confirmOff = true;
-      return;
-    }
-    void this.change(mode, active, map, x);
+  private choose(mode: Mode, r: Reading, map: EntityMap, x: Texts): void {
+    clearTimeout(this.questionTimer);
+    this.confirmOff = mode === "off" && !r.off;
+    if (this.confirmOff) this.questionTimer = setTimeout(() => (this.confirmOff = false), QUESTION_MS);
+    else void this.change(mode, r, map, x);
   }
 
-  private async change(mode: Mode, active: Mode | undefined, map: EntityMap, x: Texts): Promise<void> {
+  private async change(mode: Mode, r: Reading, map: EntityMap, x: Texts): Promise<void> {
     this.confirmOff = false;
     this.message = undefined;
     clearTimeout(this.timer);
     this.pending = mode;
     this.busy = true;
     try {
-      for (const { domain, service, data } of commands(active, mode, map)) {
+      for (const { domain, service, data } of commands(r, mode, map)) {
         await this.hass!.callService(domain, service, data);
       }
       this.timer = setTimeout(() => this.expire(x), CONFIRM_MS);
     } catch (error) {
       this.pending = undefined;
-      const reason = error instanceof Error ? error.message : String((error as { message?: unknown })?.message ?? error);
-      this.message = x.t("error.mode", { reason });
+      this.failedAt = Date.now();
+      this.message = x.t("error.mode", { reason: failure(error) ?? x.t("error.connection") });
     } finally {
       this.busy = false;
     }
   }
 
   protected override willUpdate(): void {
-    if (this.pending === undefined || this.busy || !this.hass || !this.config) return;
+    if (!this.hass || !this.config) return;
     const { device } = pickDevice(this.hass, this.config);
     if (!device) return;
     const map = findEntities(this.hass, device.id, this.config.entities);
-    if (activeMode(read(this.hass, map, this.config)) === this.pending) {
+    const mode = activeMode(read(this.hass, map, this.config));
+    if (mode === undefined) return;
+    if (mode !== this.mode) {
+      // What was asked or reported before no longer holds.
+      this.mode = mode;
+      this.confirmOff = false;
+      if (Date.now() - this.failedAt > LATE_MS) this.message = undefined;
+    }
+    if (mode === this.pending && !this.busy) {
       clearTimeout(this.timer);
       this.pending = undefined;
     }
