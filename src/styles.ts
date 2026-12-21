@@ -184,6 +184,7 @@ export const styles = css`
   }
   button.waiting { animation: wait 1s ease-in-out infinite alternate; }
   button:disabled { cursor: default; }
+  button:disabled:not(.waiting) { opacity: 0.5; }
   button:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
   button.danger { background: #8f1f20; color: #fff; }
   @keyframes wait { to { opacity: 0.55; } }
