@@ -1,5 +1,5 @@
 import type { Key } from "./entities.ts";
-import type { Texts } from "./i18n.ts";
+import type { TextKey, Texts } from "./i18n.ts";
 import type { Reading } from "./reading.ts";
 import type { CardConfig } from "./types.ts";
 
@@ -72,6 +72,11 @@ export function filterText(days: number, x: Texts): string {
   return days === 1 ? x.t("filter.day") : x.t("filter.days", { days: x.n(days) });
 }
 
+function rotorNote(speed: number | undefined): TextKey {
+  if (speed === 0) return "rotor.still";
+  return speed !== undefined && speed < SLOW_ROTOR ? "efficiency.rotor" : "efficiency.note";
+}
+
 function efficiency(r: Reading, value: number, x: Texts): Pick<Indicator, "value" | "percent" | "note" | "detail"> {
   const { outside, extract, supply } = r.temps;
   const difference = outside && extract && extract.c - outside.c;
@@ -83,7 +88,7 @@ function efficiency(r: Reading, value: number, x: Texts): Pick<Indicator, "value
   return {
     value: x.p(value),
     percent: value,
-    note: x.t(r.rotor !== undefined && r.rotor < SLOW_ROTOR ? "efficiency.rotor" : "efficiency.note"),
+    note: x.t(rotorNote(r.rotor)),
     detail:
       difference && supply
         ? x.t("efficiency.supply", { value: x.p(((supply.c - outside.c) / difference) * 100) })

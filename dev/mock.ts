@@ -1,0 +1,123 @@
+/** Preview of the card without Home Assistant: every situation, model, language and width. */
+import "../src/card.ts";
+import type { CardConfig, Hass } from "../src/types.ts";
+import { fixture, type FixtureOptions } from "../test/fixture.ts";
+
+customElements.define(
+  "ha-card",
+  class extends HTMLElement {
+    connectedCallback() {
+      this.style.cssText =
+        "display:block;box-sizing:border-box;background:var(--card-background-color);color:var(--primary-text-color);" +
+        "border:1px solid var(--divider-color);border-radius:12px;font-size:14px;line-height:20px";
+    }
+  },
+);
+
+const air = (outside: number, supply: number, extract: number, exhaust: number) => ({
+  outside_air_temperature: String(outside),
+  supply_air_temperature: String(supply),
+  extract_air_temperature: String(extract),
+  exhaust_air_temperature: String(exhaust),
+});
+const fans = (supply: number, exhaust: number) => ({
+  supply_air_fan_control_signal: String(supply),
+  supply_air_fan_rpm: String(supply && supply * 37 + 357),
+  exhaust_air_fan_control_signal: String(exhaust),
+  exhaust_air_fan_rpm: String(exhaust && exhaust * 37 + 357),
+});
+
+const OFFLINE = Object.fromEntries(
+  Object.values(fixture().entities).map((entity) => [entity.translation_key!, "unavailable"]),
+);
+
+export const SCENES: Record<string, FixtureOptions> = {
+  now: {},
+  shower: {
+    climate: { preset_mode: "home" },
+    set: { ...air(4.2, 19.6, 22.4, 7.9), ...fans(100, 100), plant_state: "dehumidification_slope", heat_exchanger_speed: "90",
+      heat_exchanger_efficiency: "80", extract_air_humidity: "78", humidity_setpoint: "70" },
+  },
+  cooling: {
+    climate: { preset_mode: "home" },
+    set: { ...air(18.4, 19, 24.6, 23.9), ...fans(100, 100), plant_state: "free_cooling", heat_exchanger_speed: "0",
+      heat_exchanger_efficiency: "0", humidity_setpoint: "70" },
+  },
+  deicing: {
+    climate: { preset_mode: "home" },
+    set: { ...air(-14, 16.8, 21.6, -3.5), ...fans(40, 90), plant_state: "deicing_heat_exchanger", heat_exchanger_speed: "40",
+      electric_heater_power: "0.6", extract_air_humidity: "34" },
+  },
+  fireplace: {
+    climate: { preset_mode: "fireplace" },
+    set: { ...air(1.5, 20.2, 22, 5.6), ...fans(80, 70), heat_exchanger_speed: "85", heat_exchanger_efficiency: "81" },
+  },
+  off: {
+    set: { ...fans(0, 0), flexit_bacnet: "off", plant_state: "shutdown", heat_exchanger_speed: "0" },
+  },
+  alarm: {
+    set: { plant_state: "alarm_protection", air_filter_polluted: "on", air_filter_operating_time: "9100",
+      electric_heater_power: "1.25" },
+  },
+  offline: { set: OFFLINE },
+  upstream: { upstreamOnly: true },
+};
+
+export interface Show extends CardConfig {
+  scene?: string;
+  model?: string;
+  language?: string;
+  theme?: string;
+  width?: number;
+}
+
+const calls: string[] = [];
+const api = {
+  calls,
+  scenes: Object.keys(SCENES),
+  /** Makes the n-th service call fail. */
+  failAt: 0,
+  hass: undefined as Hass | undefined,
+  async show({ scene = "now", model = "S7 SW RER", language = "pl", theme = "dark", width = 1200, ...config }: Show = {}) {
+    calls.length = 0;
+    document.body.className = theme;
+    const main = document.querySelector("main")!;
+    main.style.width = `${width}px`;
+    const hass = fixture({ ...SCENES[scene], model_id: model, language });
+    hass.states["sensor.plug"] = {
+      entity_id: "sensor.plug", state: "43.1", attributes: { unit_of_measurement: "W" },
+    };
+    hass.callService = async (domain, service, data) => {
+      calls.push([domain, service, data.preset_mode ?? data.hvac_mode ?? ""].join(" ").trim());
+      if (calls.length === api.failAt) throw new Error("no answer");
+    };
+    api.hass = hass;
+    const card = document.createElement("flexit-nordic-card") as HTMLElement & {
+      hass: Hass; setConfig(config: CardConfig): void; updateComplete: Promise<unknown>;
+    };
+    card.setConfig({ power_entity: "sensor.plug", ...config });
+    card.hass = hass;
+    main.replaceChildren(card);
+    await card.updateComplete;
+    return card;
+  },
+};
+Object.assign(window, { preview: api });
+
+const options = {
+  scene: api.scenes,
+  model: ["S7 SW RER", "S7 SW REL", "CL4 RER", "899999"],
+  language: ["pl", "en"],
+  theme: ["dark", "light"],
+  width: ["1200", "420", "320"],
+};
+const form = document.querySelector("form")!;
+form.innerHTML = Object.entries(options)
+  .map(([name, values]) => `<select name="${name}">${values.map((value) => `<option>${value}</option>`).join("")}</select>`)
+  .join("");
+const update = () => {
+  const { width, ...rest } = Object.fromEntries(new FormData(form)) as Record<string, string>;
+  void api.show({ ...rest, width: Number(width) });
+};
+form.addEventListener("change", update);
+update();

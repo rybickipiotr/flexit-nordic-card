@@ -12,7 +12,7 @@
     "test": "node --test \"test/*.test.ts\"",
     "typecheck": "tsc --noEmit",
     "build": "esbuild src/card.ts --bundle --minify --format=esm --target=es2022 --legal-comments=none --outfile=dist/flexit-nordic-card.js",
-    "build:dev": "esbuild dev/mock.ts --bundle --format=esm --target=es2022 --outfile=dist/dev.js",
+    "build:dev": "esbuild dev/mock.ts --bundle --format=iife --target=es2022 --outfile=dist/dev.js",
     "test:browser": "npm run build && npm run build:dev && node test/browser.ts"
   },
   "dependencies": {

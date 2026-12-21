@@ -63,7 +63,7 @@ test("temperatures of still air are dimmed", () => {
 });
 
 test("an overdue filter is marked", () => {
-  assert.match(draw({}, -3), /class="overdue"[^>]*>po terminie</);
+  assert.match(draw({}, -3), /class="days overdue"[^>]*>wymień</);
 });
 
 test("a unit without its own drawing gets the neutral one, on the right side", () => {

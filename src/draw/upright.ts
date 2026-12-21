@@ -1,9 +1,8 @@
 import { nothing, svg, type TemplateResult } from "lit";
-import type { Key } from "../entities.ts";
 import { filterText } from "../indicators.ts";
 import type { Side } from "../types.ts";
 import {
-  airCycle, DEFS, fan, fanLabel, mirror, rotorCycle, rotorText, stream, tappable, temperatureText, type View,
+  airCycle, airName, DEFS, fan, fanLabel, mirror, rotorCycle, rotorText, stream, tappable, temperatureText, type View,
 } from "./parts.ts";
 
 /**
@@ -34,7 +33,6 @@ export function upright(side: Side, view: View): TemplateResult {
   const { outside, supply, extract, exhaust } = r.temps;
   const inwards = airCycle(r.supplyFan);
   const outwards = airCycle(r.exhaustFan);
-  const open = (key: Key) => () => view.tap(key);
 
   return svg`<svg viewBox="0 0 620 520" part="drawing">
     <defs>
@@ -60,45 +58,48 @@ export function upright(side: Side, view: View): TemplateResult {
       ${stream(PATH.outside, outside, inwards, true)}
       ${stream(PATH.supply, supply, inwards)}
 
-      <g @click=${open("rotor")}>${rotor(r.rotor)}</g>
-      <g @click=${open("supplyFan")}>
-        <path class="plate" d="M206 380L122 394V484H206Z"></path>${fan(164, 434, r.supplyFan)}
-      </g>
-      <g @click=${open("exhaustFan")}>
-        <path class="plate" d="M494 226L582 240V330H494Z"></path>${fan(538, 282, r.exhaustFan)}
-      </g>
+      ${rotor(r.rotor)}
+      <path class="plate" d="M206 380L122 394V484H206Z"></path>${fan(164, 434, r.supplyFan)}
+      <path class="plate" d="M494 226L582 240V330H494Z"></path>${fan(538, 282, r.exhaustFan)}
       ${r.heaterW === undefined
         ? nothing
-        : svg`<g @click=${open("heater")}><path class="coil case" d=${COIL}></path>
-            <path class="coil ${r.heaterW > 0 ? "hot" : ""}" d=${COIL}></path></g>`}
-      <g @click=${open("filterHours")}>${drawer(DUCT.extract)}${drawer(DUCT.outside)}</g>
+        : svg`<path class="coil case" d=${COIL}></path>
+            <path class="coil ${r.heaterW > 0 ? "hot" : ""}" d=${COIL}></path>`}
+      ${drawer(DUCT.extract)}${drawer(DUCT.outside)}
       ${r.rotor === undefined ? nothing : svg`<rect class="display" x="250" y="146" width="120" height="44" rx="4"></rect>`}
     </g>
     <!-- labels -->
     ${(["supply", "extract", "outside", "exhaust"] as const).map((air) =>
       tappable(view, air, x.t(`air.${air}`), svg`
-        <text class="name" x=${m.x(DUCT[air])} y="20">${x.t(`air.${air}`)}</text>
+        ${m.area(DUCT[air] - 52, 0, 104, 128)}${airName(x, air, m.x(DUCT[air]), 20)}
         <g class="temps ${r.still ? "dim" : ""}"><text class="big" x=${m.x(DUCT[air])} y="54">${temperatureText(view, r.temps[air])}</text></g>`),
     )}
-    <text class="note" x=${m.x(DUCT.hood)} y="68">${x.t("mode.hood")}</text>
-    ${tappable(view, "filterHours", x.t("filter"), svg`
-      <text class="dark" x=${m.x(DUCT.extract)} y="186">${x.t("filter")}</text>
-      ${view.filterDays === undefined
-        ? svg`<text class="dark" x=${m.x(DUCT.outside)} y="186">${x.t("filter")}</text>`
-        : svg`<text class="dark small" x=${m.x(DUCT.outside)} y="177">${x.t("filter")}</text>
-            <text class="${view.filterDays < 0 ? "overdue" : "dark"}" x=${m.x(DUCT.outside)} y="195">${filterText(view.filterDays, x)}</text>`}`)}
+    <text class="note wide" x=${m.x(DUCT.hood)} y="68">${x.t("mode.hood")}</text>
+    ${tappable(view, "filterHours", x.t("filter.extract"), svg`
+      ${m.area(DUCT.extract - 54, 146, 108, 56)}<text class="dark" x=${m.x(DUCT.extract)} y="186">${x.t("filter")}</text>`)}
+    ${tappable(view, "filterHours", x.t("filter.supply"), svg`
+      ${m.area(DUCT.outside - 54, 146, 108, 56)}${filterLabel(view, m.x(DUCT.outside))}`)}
     <g class="light">
-      ${r.rotor === undefined ? nothing : tappable(view, "rotor", rotorText(view), svg`<text class="mid" x="310" y="173">${rotorText(view)}</text>`)}
-      ${tappable(view, "supplyFan", x.t("air.supply"), fanLabel(view, "supplyFan", m.x(170), 359))}
-      ${tappable(view, "exhaustFan", x.t("air.exhaust"), fanLabel(view, "exhaustFan", m.x(520), 356))}
+      ${r.rotor === undefined ? nothing : tappable(view, "rotor", rotorText(view), svg`
+        ${m.area(250, 146, 120, 334)}<text class="mid" x="310" y="174">${rotorText(view)}</text>`)}
+      ${tappable(view, "supplyFan", x.t("fan.supply"), svg`${m.area(116, 342, 110, 144)}${fanLabel(view, "supplyFan", m.x(170), 359)}`)}
+      ${tappable(view, "exhaustFan", x.t("fan.exhaust"), svg`${m.area(456, 226, 130, 154)}${fanLabel(view, "exhaustFan", m.x(520), 356)}`)}
       ${r.humidity === undefined ? nothing : tappable(view, "humidity", x.t("humidity"), svg`
-        <text class="small" text-anchor=${m.end} x=${m.x(164)} y="224">RH</text>
+        ${m.area(102, 206, 66, 44)}<text class="small wide" text-anchor=${m.end} x=${m.x(164)} y="224">RH</text>
         <text class="mid" text-anchor=${m.end} x=${m.x(164)} y="243">${x.p(r.humidity)}</text>`)}
       ${r.heaterW === undefined ? nothing : tappable(view, "heater", x.t("heater"), svg`
-        <text class="small" text-anchor=${m.start} x=${m.x(122)} y="305">${x.t("heater")}</text>
+        ${m.area(44, 290, 196, 48)}<text class="small wide" text-anchor=${m.start} x=${m.x(122)} y="305">${x.t("heater")}</text>
         <text class="mid" text-anchor=${m.start} x=${m.x(122)} y="323">${x.watts(r.heaterW)}</text>`)}
     </g>
   </svg>`;
+}
+
+function filterLabel({ filterDays, x }: View, at: number) {
+  if (filterDays === undefined) return svg`<text class="dark" x=${at} y="186">${x.t("filter")}</text>`;
+  const overdue = filterDays < 0;
+  const text = overdue ? x.t("filter.change") : filterText(filterDays, x);
+  return svg`<text class="dark small wide" x=${at} y="177">${x.t("filter")}</text>
+    <text class="days ${overdue ? "overdue" : "dark"}" x=${at} y="195">${text}</text>`;
 }
 
 /** The front row of ducts is lower and larger than the back row. */

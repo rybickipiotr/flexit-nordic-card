@@ -1,0 +1,233 @@
+import { css } from "lit";
+
+export const styles = css`
+  :host {
+    display: block;
+    --fnc-steel: #d9dcde;
+    --fnc-steel-dark: #a9aeb2;
+    --fnc-inside: #2b2f33;
+    --fnc-duct: #8d9398;
+    --fnc-track: var(--divider-color, #8884);
+  }
+  ha-card {
+    container-type: inline-size;
+    overflow: hidden;
+  }
+  .content {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 16px;
+    color: var(--primary-text-color);
+  }
+  .side {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+  }
+  @container (min-width: 760px) {
+    .content.both {
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      gap: 24px;
+      align-items: start;
+    }
+  }
+  h2, h3, p {
+    margin: 0;
+  }
+  h2 {
+    font-size: 20px;
+    font-weight: 500;
+    line-height: 1.2;
+  }
+  h2 span, h3 span {
+    color: var(--secondary-text-color);
+    font-weight: 400;
+  }
+  h3 {
+    font-size: 16px;
+    font-weight: 500;
+  }
+  h3 span {
+    font-size: 14px;
+  }
+
+  /* Drawing */
+  svg {
+    display: block;
+    width: 100%;
+    max-width: 720px;
+    height: auto;
+    margin: 12px auto 0;
+    font-family: inherit;
+  }
+  text {
+    fill: var(--primary-text-color);
+    font-size: 16px;
+  }
+  text:not([text-anchor]) {
+    text-anchor: middle;
+  }
+  text.big { font-size: 27px; font-weight: 500; }
+  text.value { font-size: 20px; font-weight: 500; }
+  text.mid { font-size: 16px; font-weight: 500; }
+  text.small { font-size: 15px; }
+  text.note { font-size: 14px; fill: var(--secondary-text-color); }
+  text.dark { fill: #1b1b1b; }
+  text.overdue { fill: #9b1c1c; font-weight: 500; }
+  .light text, text.light { fill: #fff; }
+  .area { fill: transparent; }
+  text.narrow { display: none; }
+  /* The drawing shrinks with the card, so on a phone it has fewer and larger labels. */
+  @container (max-width: 479px) {
+    text.wide { display: none; }
+    text.narrow { display: inline; }
+    text, text.name, text.mid { font-size: 22px; }
+    text.big { font-size: 32px; }
+    text.value { font-size: 26px; }
+    text.days { transform: translateY(-6px); }
+    .content { padding: 12px; }
+  }
+  .dim { opacity: 0.5; }
+  .plate { fill: url(#steel); stroke: #7b848b; stroke-width: 1.5; }
+  .display { fill: #14181b; stroke: #7b848b; stroke-width: 1.5; }
+  .air, .gap, .flow, .coil { fill: none; stroke-linejoin: round; }
+  .air { stroke-width: 40; }
+  .gap { stroke: var(--fnc-inside); stroke-width: 50; }
+  .flow {
+    stroke: #fff;
+    stroke-opacity: 0.75;
+    stroke-width: 5;
+    stroke-linecap: round;
+    stroke-dasharray: 0 28;
+    animation: flow linear infinite;
+  }
+  .coil { stroke: #7b848b; stroke-width: 6; stroke-linecap: round; }
+  .coil.case { stroke: #20252a; stroke-width: 11; }
+  .coil.hot { stroke: #ff7a3c; }
+  .spin {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: spin linear infinite;
+  }
+  .roll { animation: roll linear infinite; }
+  svg g { -webkit-tap-highlight-color: transparent; }
+  .tap { cursor: pointer; }
+  .tap:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes flow { to { stroke-dashoffset: -28; } }
+  @keyframes roll { to { transform: translateY(20px); } }
+  :host([paused]) svg * { animation-play-state: paused; }
+  @media (prefers-reduced-motion: reduce) {
+    svg * { animation: none !important; }
+  }
+
+  /* Status */
+  .status {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .status strong {
+    font-size: 22px;
+    font-weight: 500;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+  .status:not(.none) {
+    padding: 14px 16px;
+    border-radius: 12px;
+    color: #fff;
+  }
+  .status.info { background: #1b64be; }
+  .status.warning { background: #a63d0a; }
+  .status.alert { background: #8f1f20; }
+  .status strong { display: flex; gap: 8px; align-items: flex-start; }
+  .status svg { flex: none; width: 24px; height: 24px; margin: 1px 0 0; fill: currentColor; }
+  .notice {
+    padding: 10px 12px;
+    border-radius: 8px;
+    border-inline-start: 4px solid #d9822b;
+    background: var(--secondary-background-color);
+  }
+
+  /* Modes */
+  .modes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+    gap: 8px;
+    margin-top: 8px;
+  }
+  button {
+    min-height: 48px;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--secondary-background-color);
+    color: var(--primary-text-color);
+    font: inherit;
+    font-weight: 500;
+    line-height: 1.25;
+    cursor: pointer;
+  }
+  button small {
+    display: block;
+    font-size: 12px;
+    font-weight: 400;
+    opacity: 0.8;
+  }
+  button[aria-pressed="true"] {
+    background: var(--primary-text-color);
+    color: var(--card-background-color, var(--primary-background-color));
+  }
+  button.waiting { animation: wait 1s ease-in-out infinite alternate; }
+  button:disabled { cursor: default; }
+  button:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+  button.danger { background: #8f1f20; color: #fff; }
+  @keyframes wait { to { opacity: 0.55; } }
+  @media (prefers-reduced-motion: reduce) {
+    button.waiting { animation: none; opacity: 0.75; }
+  }
+  .confirm {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-top: 12px;
+  }
+  .confirm p { flex: 1 1 100%; }
+
+  /* Indicators */
+  .indicators {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .indicator .row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    align-items: baseline;
+    width: 100%;
+    min-height: 0;
+    padding: 0;
+    border-radius: 4px;
+    background: none;
+    font-weight: 400;
+    text-align: start;
+  }
+  .indicator .row b { font-size: 18px; font-weight: 500; white-space: nowrap; }
+  .bar {
+    position: relative;
+    height: 8px;
+    margin: 6px 0 4px;
+    border-radius: 4px;
+    background: var(--fnc-track);
+  }
+  .bar i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--primary-text-color); }
+  .bar u { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1px; border-radius: 2px; background: #d9822b; }
+  .indicator small, .indicator details { display: block; font-size: 13px; line-height: 1.4; color: var(--secondary-text-color); }
+  summary { cursor: pointer; width: fit-content; }
+`;

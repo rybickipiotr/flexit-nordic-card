@@ -25,6 +25,9 @@ export function mirror(side: Side) {
   return {
     transform: left ? `translate(${WIDTH} 0) scale(-1 1)` : "",
     x: (x: number) => (left ? WIDTH - x : x),
+    /** An invisible area that reacts to taps, given for a right-hand unit. */
+    area: (x: number, y: number, width: number, height: number) =>
+      svg`<rect class="area" x=${left ? WIDTH - x - width : x} y=${y} width=${width} height=${height}></rect>`,
     start: left ? "end" : "start",
     end: left ? "start" : "end",
   };
@@ -44,7 +47,7 @@ export const airCycle = ({ rpm, percent }: Fan) =>
   cycle(percent ?? (rpm === undefined ? undefined : rpm / RPM_PER_PERCENT), 56);
 export const rotorCycle = (speed: number | undefined, seconds: number) => cycle(speed, seconds);
 
-/** A part that opens the details of its entity. */
+/** A part that opens the details of its entity. The content starts with its area. */
 export function tappable(view: View, key: Key, name: string, content: unknown): TemplateResult {
   const open = () => view.tap(key);
   const onKey = (event: KeyboardEvent) => {
@@ -76,13 +79,19 @@ export function fan(x: number, y: number, speed: Fan) {
   </g>`;
 }
 
+/** The name of an air stream; narrow cards use the shorter one in larger type. */
+export function airName(x: Texts, air: "supply" | "extract" | "outside" | "exhaust", at: number, y: number, anchor = "middle") {
+  return svg`<text class="name wide" text-anchor=${anchor} x=${at} y=${y}>${x.t(`air.${air}`)}</text>
+    <text class="name narrow" text-anchor=${anchor} x=${at} y=${y}>${x.t(`air.${air}.short`)}</text>`;
+}
+
 export function fanLabel(view: View, key: "supplyFan" | "exhaustFan", x: number, y: number) {
   const { percent, rpm } = view.r[key];
   if (percent === undefined && rpm === undefined) return nothing;
   const main = percent === undefined ? `${view.x.n(rpm!)} rpm` : view.x.p(percent);
   return svg`<text class="value" x=${x} y=${y}>${main}</text>
     ${percent !== undefined && rpm !== undefined
-      ? svg`<text class="small" x=${x} y=${y + 18}>${view.x.n(rpm)} rpm</text>`
+      ? svg`<text class="small wide" x=${x} y=${y + 18}>${view.x.n(rpm)} rpm</text>`
       : nothing}`;
 }
 

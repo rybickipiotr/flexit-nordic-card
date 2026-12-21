@@ -54,6 +54,10 @@ test("shows the efficiency that the unit reports and keeps the supply side in th
   assert.match(efficiency!.note!, /Rotor zwalnia/);
 });
 
+test("a rotor that stands still is not explained as one that slows down", () => {
+  assert.equal(bars({ set: { heat_exchanger_speed: "0" } }).efficiency!.note, "Rotor stoi");
+});
+
 for (const [why, set, note] of [
   ["it is almost as warm outside as inside", { outside_air_temperature: "20.0" }, /na zewnątrz/i],
   ["the fans stand still", { supply_air_fan_control_signal: "0", exhaust_air_fan_control_signal: "0" }, /wentylatory stoją/i],
