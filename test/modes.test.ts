@@ -58,6 +58,10 @@ test("the active mode comes from the preset, unless the ventilation is off", () 
   assert.equal(activeMode(setup({ climate: { preset_mode: "none" } }).r), undefined);
 });
 
+test("ventilation that is off is off, even if the cooker hood switch is still on", () => {
+  assert.equal(activeMode(setup({ set: { flexit_bacnet: "off", cooker_hood_mode: "on" } }).r), "off");
+});
+
 test("offers only the modes that the unit has", () => {
   assert.deepEqual(availableModes(setup().r, map), ["away", "home", "high", "fireplace", "hood", "off"]);
   const small = setup({ set: { cooker_hood_mode: null }, climate: { preset_modes: ["away", "home"] } });

@@ -11,9 +11,9 @@ export interface ServiceCall {
 const PRESETS: Mode[] = ["away", "home", "high", "fireplace"];
 
 export function activeMode(r: Reading): Mode | undefined {
+  if (r.off) return "off";
   // The integration reports the cooker hood mode as the high preset.
   if (r.hood) return "hood";
-  if (r.off) return "off";
   return PRESETS.find((mode) => mode === r.preset);
 }
 

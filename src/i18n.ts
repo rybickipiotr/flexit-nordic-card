@@ -32,6 +32,22 @@ const en = {
   "status.mode": "Mode: {mode}",
   "status.mode.text": "The fans run as set for this mode.",
   "status.filter": "Time to change the filters",
+
+  "humidity": "Extract air humidity",
+  "humidity.mark": "Mark: above {setpoint} % the unit starts to dehumidify",
+  "efficiency": "Efficiency reported by the unit",
+  "efficiency.note": "The Flexit app shows the same value",
+  "efficiency.rotor": "The rotor slows down when the supply air has reached the set temperature",
+  "efficiency.still": "The fans stand still",
+  "efficiency.heater": "The heater distorts the result",
+  "efficiency.warm": "It is almost as warm outside as inside, or warmer",
+  "efficiency.supply": "On the supply side: {value} %",
+  "filter": "Filter",
+  "filter.day": "1 day",
+  "filter.days": "{days} days",
+  "filter.overdue": "overdue",
+  "filter.hours": "{hours} of {period} hours",
+  "power": "Power consumption",
 };
 
 export type TextKey = keyof typeof en;
@@ -70,22 +86,42 @@ const pl: Record<TextKey, string> = {
   "status.mode": "Tryb: {mode}",
   "status.mode.text": "Wentylatory pracują z nastawami tego trybu.",
   "status.filter": "Filtry do wymiany",
+
+  "humidity": "Wilgotność wywiewu",
+  "humidity.mark": "Kreska: powyżej {setpoint} % centrala zaczyna osuszać",
+  "efficiency": "Sprawność według centrali",
+  "efficiency.note": "Tyle samo pokazuje aplikacja Flexit",
+  "efficiency.rotor": "Rotor zwalnia, gdy nawiew ma już zadaną temperaturę",
+  "efficiency.still": "Wentylatory stoją",
+  "efficiency.heater": "Nagrzewnica zniekształca wynik",
+  "efficiency.warm": "Na zewnątrz jest prawie tak ciepło jak w domu albo cieplej",
+  "efficiency.supply": "Po stronie nawiewu: {value} %",
+  "filter": "Filtr",
+  "filter.day": "1 dzień",
+  "filter.days": "{days} dni",
+  "filter.overdue": "po terminie",
+  "filter.hours": "{hours} z {period} godzin",
+  "power": "Pobór prądu",
 };
 
 export interface Texts {
   t(key: TextKey, vars?: Record<string, string | number>): string;
   /** Formats a number with a fixed number of decimals. */
   n(value: number, decimals?: number): string;
+  watts(value: number): string;
 }
 
 export function texts(language: string): Texts {
   const table = language.startsWith("pl") ? pl : en;
+  const n = (value: number, decimals = 0) =>
+    new Intl.NumberFormat(language, {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals,
+      useGrouping: false,
+    }).format(value);
   return {
     t: (key, vars = {}) => table[key].replace(/\{(\w+)\}/g, (_, name: string) => String(vars[name])),
-    n: (value, decimals = 0) =>
-      new Intl.NumberFormat(language, {
-        minimumFractionDigits: decimals,
-        maximumFractionDigits: decimals,
-      }).format(value),
+    n,
+    watts: (value) => (value < 1000 ? `${n(value)} W` : `${n(value / 1000, 2)} kW`),
   };
 }
