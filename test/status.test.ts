@@ -99,7 +99,7 @@ test("units without the plant state still report free cooling and dehumidificati
 });
 
 test("the humidity threshold is mentioned only when it is known", () => {
-  assert.match(plant("dehumidification_setpoint").text!, /80 %/);
+  assert.match(plant("dehumidification_setpoint").text!, /80%/);
   assert.doesNotMatch(plant("dehumidification_setpoint", { set: { humidity_setpoint: null } }).text!, /%/);
 });
 

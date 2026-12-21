@@ -41,10 +41,10 @@ export function indicators(r: Reading, config: CardConfig, x: Texts): Indicator[
       key: "humidity",
       entity: "humidity",
       name: x.t("humidity"),
-      value: `${x.n(r.humidity)} %`,
+      value: x.p(r.humidity),
       percent: r.humidity,
       mark: setpoint,
-      note: setpoint === undefined ? undefined : x.t("humidity.mark", { setpoint: x.n(setpoint) }),
+      note: setpoint === undefined ? undefined : x.t("humidity.mark", { setpoint: x.p(setpoint) }),
     });
   }
   if (r.efficiency !== undefined) {
@@ -81,12 +81,12 @@ function efficiency(r: Reading, value: number, x: Texts): Pick<Indicator, "value
   if (difference !== undefined && difference < MIN_DIFFERENCE_K) return { value: "–", note: x.t("efficiency.warm") };
 
   return {
-    value: `${x.n(value)} %`,
+    value: x.p(value),
     percent: value,
     note: x.t(r.rotor !== undefined && r.rotor < SLOW_ROTOR ? "efficiency.rotor" : "efficiency.note"),
     detail:
       difference && supply
-        ? x.t("efficiency.supply", { value: x.n(((supply.c - outside.c) / difference) * 100) })
+        ? x.t("efficiency.supply", { value: x.p(((supply.c - outside.c) / difference) * 100) })
         : undefined,
   };
 }

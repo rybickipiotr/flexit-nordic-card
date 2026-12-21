@@ -89,7 +89,7 @@ function explain(plant: string, r: Reading, x: Texts): string | undefined {
     case "dehumidification_setpoint":
       return r.humiditySetpoint === undefined
         ? x.t("status.setpoint")
-        : x.t("status.setpoint.value", { setpoint: x.n(r.humiditySetpoint) });
+        : x.t("status.setpoint.value", { setpoint: x.p(r.humiditySetpoint) });
     case "free_cooling":
       return join(
         r.freeCoolingTarget

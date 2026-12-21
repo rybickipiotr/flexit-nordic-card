@@ -40,8 +40,8 @@ test("an overdue filter says so instead of showing a negative number", () => {
 
 test("marks the humidity threshold only while the unit uses it", () => {
   const { humidity } = bars();
-  assert.deepEqual([humidity!.value, humidity!.percent, humidity!.mark], ["49 %", 49, 80]);
-  assert.match(humidity!.note!, /80 %/);
+  assert.deepEqual([humidity!.value, humidity!.percent, humidity!.mark], ["49%", 49, 80]);
+  assert.match(humidity!.note!, /80%/);
   const off = bars({ set: { dehumidification_setpoint_control: "off" } }).humidity!;
   assert.deepEqual([off.mark, off.note], [undefined, undefined]);
 });
@@ -49,8 +49,8 @@ test("marks the humidity threshold only while the unit uses it", () => {
 test("shows the efficiency that the unit reports and keeps the supply side in the details", () => {
   const { efficiency } = bars();
   assert.equal(efficiency!.name, "Sprawność według centrali");
-  assert.equal(efficiency!.value, "41 %");
-  assert.match(efficiency!.detail!, /95 %/);
+  assert.equal(efficiency!.value, "41%");
+  assert.match(efficiency!.detail!, /95%/);
   assert.match(efficiency!.note!, /Rotor zwalnia/);
 });
 

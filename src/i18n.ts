@@ -16,7 +16,7 @@ const en = {
   "status.slope": "Humidity is rising fast, so the unit ventilates more.",
   "status.slope.max": "For {max} min at most.",
   "status.setpoint": "Humidity went above the set level, so the unit ventilates more.",
-  "status.setpoint.value": "Humidity went above {setpoint} %, so the unit ventilates more.",
+  "status.setpoint.value": "Humidity went above {setpoint}, so the unit ventilates more.",
   "status.cooling": "Free cooling",
   "status.cooling.text": "It is cooler outside than inside, so the unit cools the house with outdoor air.",
   "status.cooling.target": "It is cooler outside than inside, so the unit cools the house with outdoor air down to {target}°.",
@@ -34,20 +34,28 @@ const en = {
   "status.filter": "Time to change the filters",
 
   "humidity": "Extract air humidity",
-  "humidity.mark": "Mark: above {setpoint} % the unit starts to dehumidify",
+  "humidity.mark": "Mark: above {setpoint} the unit starts to dehumidify",
   "efficiency": "Efficiency reported by the unit",
   "efficiency.note": "The Flexit app shows the same value",
   "efficiency.rotor": "The rotor slows down when the supply air has reached the set temperature",
   "efficiency.still": "The fans stand still",
   "efficiency.heater": "The heater distorts the result",
   "efficiency.warm": "It is almost as warm outside as inside, or warmer",
-  "efficiency.supply": "On the supply side: {value} %",
+  "efficiency.supply": "On the supply side: {value}",
   "filter": "Filter",
   "filter.day": "1 day",
   "filter.days": "{days} days",
   "filter.overdue": "overdue",
   "filter.hours": "{hours} of {period} hours",
   "power": "Power consumption",
+
+  "air.supply": "Supply",
+  "air.extract": "Extract",
+  "air.outside": "Outdoor",
+  "air.exhaust": "Exhaust",
+  "rotor": "Rotor {speed}",
+  "rotor.still": "Rotor stopped",
+  "heater": "Heater",
 };
 
 export type TextKey = keyof typeof en;
@@ -70,7 +78,7 @@ const pl: Record<TextKey, string> = {
   "status.slope": "Wilgotność szybko rośnie, więc centrala mocniej wentyluje.",
   "status.slope.max": "Najdłużej przez {max} min.",
   "status.setpoint": "Wilgotność przekroczyła zadaną, więc centrala mocniej wentyluje.",
-  "status.setpoint.value": "Wilgotność przekroczyła {setpoint} %, więc centrala mocniej wentyluje.",
+  "status.setpoint.value": "Wilgotność przekroczyła {setpoint}, więc centrala mocniej wentyluje.",
   "status.cooling": "Free cooling",
   "status.cooling.text": "Na zewnątrz jest chłodniej niż w domu, więc centrala chłodzi dom powietrzem z zewnątrz.",
   "status.cooling.target": "Na zewnątrz jest chłodniej niż w domu, więc centrala chłodzi dom powietrzem z zewnątrz do {target}°.",
@@ -88,26 +96,36 @@ const pl: Record<TextKey, string> = {
   "status.filter": "Filtry do wymiany",
 
   "humidity": "Wilgotność wywiewu",
-  "humidity.mark": "Kreska: powyżej {setpoint} % centrala zaczyna osuszać",
+  "humidity.mark": "Kreska: powyżej {setpoint} centrala zaczyna osuszać",
   "efficiency": "Sprawność według centrali",
   "efficiency.note": "Tyle samo pokazuje aplikacja Flexit",
   "efficiency.rotor": "Rotor zwalnia, gdy nawiew ma już zadaną temperaturę",
   "efficiency.still": "Wentylatory stoją",
   "efficiency.heater": "Nagrzewnica zniekształca wynik",
   "efficiency.warm": "Na zewnątrz jest prawie tak ciepło jak w domu albo cieplej",
-  "efficiency.supply": "Po stronie nawiewu: {value} %",
+  "efficiency.supply": "Po stronie nawiewu: {value}",
   "filter": "Filtr",
   "filter.day": "1 dzień",
   "filter.days": "{days} dni",
   "filter.overdue": "po terminie",
   "filter.hours": "{hours} z {period} godzin",
   "power": "Pobór prądu",
+
+  "air.supply": "Nawiewane",
+  "air.extract": "Wywiewane",
+  "air.outside": "Czerpane",
+  "air.exhaust": "Wyrzucane",
+  "rotor": "Rotor {speed}",
+  "rotor.still": "Rotor stoi",
+  "heater": "Nagrzewnica",
 };
 
 export interface Texts {
   t(key: TextKey, vars?: Record<string, string | number>): string;
   /** Formats a number with a fixed number of decimals. */
   n(value: number, decimals?: number): string;
+  /** Formats a percentage the way Home Assistant does: "35%" or "35 %", depending on the language. */
+  p(value: number): string;
   watts(value: number): string;
 }
 
@@ -122,6 +140,8 @@ export function texts(language: string): Texts {
   return {
     t: (key, vars = {}) => table[key].replace(/\{(\w+)\}/g, (_, name: string) => String(vars[name])),
     n,
+    p: (value) =>
+      new Intl.NumberFormat(language, { style: "percent", maximumFractionDigits: 0 }).format(value / 100),
     watts: (value) => (value < 1000 ? `${n(value)} W` : `${n(value / 1000, 2)} kW`),
   };
 }

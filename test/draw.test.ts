@@ -1,0 +1,84 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { tempColor } from "../src/draw/colors.ts";
+import { drawing } from "../src/draw/index.ts";
+import { findEntities } from "../src/entities.ts";
+import { texts } from "../src/i18n.ts";
+import { resolveUnit } from "../src/model.ts";
+import { read } from "../src/reading.ts";
+import { DEVICE, fixture, type FixtureOptions } from "./fixture.ts";
+import { flatten, labels } from "./render.ts";
+
+function draw(options: FixtureOptions = {}, filterDays: number | undefined = 114) {
+  const hass = fixture(options);
+  const r = read(hass, findEntities(hass, DEVICE), {});
+  const unit = resolveUnit(hass.devices[DEVICE]!);
+  return flatten(drawing(unit, { r, x: texts(hass.locale.language), filterDays, tap: () => {} }));
+}
+const AIR = ["Nawiewane", "Wywiewane", "Okap", "Czerpane", "Wyrzucane"];
+const ducts = (markup: string) => labels(markup).map((label) => label.text).filter((text) => AIR.includes(text));
+const spins = (markup: string) => [...markup.matchAll(/class="spin fan" style="animation-duration:([\d.]+)s"/g)].map((m) => Number(m[1]));
+
+test("a right-hand unit has the house on the left and the outdoor ducts on the right", () => {
+  assert.deepEqual(ducts(draw()), AIR);
+});
+
+test("a left-hand unit is the mirror image, with readable labels", () => {
+  const markup = draw({ model_id: "S7 SW REL" });
+  assert.deepEqual(ducts(markup), [...AIR].reverse());
+  const mirrored = markup.slice(markup.indexOf("scale(-1 1)"), markup.indexOf("<!-- labels -->"));
+  assert.ok(mirrored.length > 0);
+  assert.doesNotMatch(mirrored, /<text/);
+});
+
+test("shows the readings", () => {
+  const texts = labels(draw()).map((label) => label.text);
+  for (const text of ["9,8°", "21,5°", "22,1°", "17,0°", "35%", "1652 rpm", "Rotor 5%", "0 W", "49%", "114 dni"]) {
+    assert.ok(texts.includes(text), text);
+  }
+});
+
+test("a fan without a speed sensor shows its percentage and still turns", () => {
+  const markup = draw({ set: { supply_air_fan_rpm: null, exhaust_air_fan_rpm: null } });
+  assert.doesNotMatch(markup, /rpm|undefined|NaN/);
+  assert.equal(spins(markup).length, 2);
+});
+
+test("a faster fan turns faster and a stopped fan stands", () => {
+  const at = (rpm: string) => spins(draw({ set: { supply_air_fan_rpm: rpm, exhaust_air_fan_rpm: rpm } }));
+  assert.ok(at("4000")[0]! < at("1600")[0]!);
+  assert.deepEqual(at("0"), []);
+});
+
+test("leaves out the parts that the unit does not report", () => {
+  const markup = draw({ set: { electric_heater_power: null, heat_exchanger_speed: null, extract_air_humidity: null } });
+  assert.doesNotMatch(markup, /Nagrzewnica|class="coil|Rotor|RH/);
+  const bare = draw({ set: Object.fromEntries(["outside", "supply", "extract", "exhaust"].map((air) => [`${air}_air_temperature`, null])) });
+  assert.doesNotMatch(bare, /undefined|NaN|°/);
+});
+
+test("temperatures of still air are dimmed", () => {
+  assert.match(draw({ set: { supply_air_fan_control_signal: "0", exhaust_air_fan_control_signal: "0" } }), /class="temps dim"/);
+  assert.doesNotMatch(draw(), /class="temps dim"/);
+});
+
+test("an overdue filter is marked", () => {
+  assert.match(draw({}, -3), /class="overdue"[^>]*>po terminie</);
+});
+
+test("a unit without its own drawing gets the neutral one, on the right side", () => {
+  const right = draw({ model_id: "CL4 RER" });
+  const left = draw({ model_id: "CL4 REL" });
+  assert.doesNotMatch(right, /class="cabinet"/);
+  const side = (markup: string, text: string) => labels(markup).find((label) => label.text === text)!.x;
+  assert.ok(side(right, "Nawiewane") < side(right, "Czerpane"));
+  assert.ok(side(left, "Nawiewane") > side(left, "Czerpane"));
+});
+
+test("colours go from blue to red and stay within the scale", () => {
+  const rgb = (c: number) => tempColor(c).match(/\d+/g)!.map(Number);
+  assert.ok(rgb(-5)[2]! > rgb(-5)[0]!);
+  assert.ok(rgb(25)[0]! > rgb(25)[2]!);
+  assert.equal(tempColor(-40), tempColor(-15));
+  assert.equal(tempColor(60), tempColor(28));
+});
