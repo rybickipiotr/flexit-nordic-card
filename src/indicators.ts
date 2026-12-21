@@ -73,7 +73,7 @@ export function filterText(days: number, x: Texts): string {
 }
 
 function rotorNote(speed: number | undefined): TextKey {
-  if (speed === 0) return "rotor.still";
+  if (speed === 0) return "efficiency.rotor.still";
   return speed !== undefined && speed < SLOW_ROTOR ? "efficiency.rotor" : "efficiency.note";
 }
 
