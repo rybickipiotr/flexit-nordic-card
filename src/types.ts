@@ -33,3 +33,17 @@ export interface Hass {
 export type Side = "left" | "right";
 
 export type Mode = "away" | "home" | "high" | "fireplace" | "hood" | "off";
+
+export type Section = "drawing" | "status" | "modes" | "indicators";
+
+export interface CardConfig {
+  type?: string;
+  device_id?: string;
+  orientation?: "auto" | Side;
+  /** Entity ids by the card's own keys, see KEYS in entities.ts. */
+  entities?: Record<string, string>;
+  power_entity?: string;
+  filter_months?: number;
+  read_only?: boolean;
+  hide?: Section[];
+}
