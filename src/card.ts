@@ -2,7 +2,7 @@ import { html, LitElement, nothing, svg, type PropertyValues } from "lit";
 import { drawing } from "./draw/index.ts";
 import { findEntities, pickDevice, type EntityMap, type Key } from "./entities.ts";
 import { texts, type TextKey, type Texts } from "./i18n.ts";
-import { filterDays, filterMonths, indicators, type Indicator } from "./indicators.ts";
+import { filterDays, filterLimits, filterMonths, indicators, type Indicator } from "./indicators.ts";
 import { resolveUnit } from "./model.ts";
 import { activeMode, availableModes, commands, failure } from "./modes.ts";
 import { read, type Reading } from "./reading.ts";
@@ -56,6 +56,10 @@ class FlexitNordicCard extends LitElement {
   setConfig(config: CardConfig): void {
     if (config.orientation && !["auto", "left", "right"].includes(config.orientation)) {
       throw new Error("orientation must be auto, left or right");
+    }
+    const { warning, alert } = filterLimits(config);
+    if (!Number.isFinite(warning) || !Number.isFinite(alert) || warning < alert) {
+      throw new Error("filter_warning_days and filter_alert_days must be numbers, the first not lower than the second");
     }
     this.config = config;
   }
@@ -197,7 +201,7 @@ class FlexitNordicCard extends LitElement {
     const entity = (item: Indicator) => (item.entity ? map[item.entity] : this.config!.power_entity);
     return html`<section class="indicators">
       ${list.map(
-        (item) => html`<div class="indicator">
+        (item) => html`<div class="indicator ${item.tone ?? ""}">
           <button class="row" @click=${() => this.openDetails(entity(item))}><span>${item.name}</span><b>${item.value}</b></button>
           ${item.percent === undefined
             ? nothing

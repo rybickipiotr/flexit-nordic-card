@@ -219,6 +219,55 @@ test("read_only hides the controls and hide removes a section", async () => {
   assert.equal(await button(/^Dom/).count(), 1);
 });
 
+/** Runs in the page: the colours of the filter indicator and the contrast of its texts with the card. */
+function filterColours() {
+  const root = document.querySelector("flexit-nordic-card")!.shadowRoot!;
+  const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+  const rgb = (color: string) => {
+    context.fillStyle = color;
+    context.fillRect(0, 0, 1, 1);
+    return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3);
+  };
+  const light = (color: string) => {
+    const [r, g, b] = rgb(color).map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+  };
+  const row = [...root.querySelectorAll(".indicator")].find((item) => /Filt/.test(item.querySelector("span")!.textContent!))!;
+  const card = light(getComputedStyle(root.querySelector("ha-card")!).backgroundColor);
+  const texts = ["span", "b", "small"].map((name) => getComputedStyle(row.querySelector(name)!).color);
+  return {
+    bar: rgb(getComputedStyle(row.querySelector(".bar i")!).backgroundColor),
+    texts: texts.map(rgb),
+    contrast: Math.min(...texts.map((color) => {
+      const [low, high] = [card, light(color)].sort((a, b) => a - b);
+      return (high! + 0.05) / (low! + 0.05);
+    })),
+  };
+}
+
+test("the whole filter indicator is green, yellow or red, and readable in both themes", async () => {
+  const hue = ([r, g, b]: number[]) => (r! > 1.5 * g! ? "red" : g! > 1.2 * r! ? "green" : r! > 1.5 * b! ? "yellow" : "none");
+  for (const theme of ["dark", "light"]) {
+    // 114, 26 and -9 days left.
+    for (const [hours, expected] of [["6032", "green"], ["8160", "yellow"], ["9000", "red"]] as const) {
+      await show({ theme });
+      await report({ set: { air_filter_operating_time: hours } });
+      const { bar, texts, contrast } = await page.evaluate(filterColours);
+      assert.deepEqual([bar, ...texts].map(hue), Array(4).fill(expected), `${theme}, ${hours} h: ${[bar, ...texts].join(" | ")}`);
+      assert.ok(contrast >= 4.5, `${theme}, ${hours} h: contrast ${contrast.toFixed(1)}`);
+      await card().locator(".indicators").screenshot({ path: `shots/filter-${expected}-${theme}.png` });
+    }
+  }
+});
+
+test("wrong thresholds of the filter are refused", async () => {
+  const refused = (options: object) => show(options as Show).then(() => "accepted", (error: Error) => error.message);
+  assert.match(await refused({ filter_warning_days: 5, filter_alert_days: 10 }), /filter_warning_days/);
+  assert.match(await refused({ filter_warning_days: "soon" }), /filter_warning_days/);
+  assert.equal(await refused({ filter_warning_days: 10, filter_alert_days: 10 }), "accepted");
+  assert.equal(await refused({ filter_alert_days: 45 }), "accepted");
+});
+
 test("a tap on a part opens its details", async () => {
   await show();
   const opened = page.evaluate(() => new Promise((resolve) =>

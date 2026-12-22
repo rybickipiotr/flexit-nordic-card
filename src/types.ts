@@ -44,6 +44,10 @@ export interface CardConfig {
   entities?: Record<string, string>;
   power_entity?: string;
   filter_months?: number;
+  /** The filter is green while more days than this are left, 30 by default. */
+  filter_warning_days?: number;
+  /** The filter is red when no more days than this are left, 0 by default. */
+  filter_alert_days?: number;
   read_only?: boolean;
   hide?: Section[];
 }

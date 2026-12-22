@@ -19,23 +19,54 @@ test("counts the days to the next filter change", () => {
   assert.equal(filterDays(8800, 12), -1);
 });
 
-test("shows the filter as days left", () => {
+/** The filter after so many hours; its period of 12 months is 8784 h, which is 366 days. */
+const filterAfter = (hours: number, config: CardConfig = {}) =>
+  bars({ set: { air_filter_operating_time: String(hours) } }, config).filter!;
+const daysLeft = (days: number, config: CardConfig = {}) => filterAfter(8784 - days * 24, config);
+
+test("shows how much of the filter is left", () => {
   const { filter } = bars();
-  assert.equal(filter!.value, "114 dni");
-  assert.equal(Math.round(filter!.percent!), 69);
-  assert.match(filter!.note!, /6032 z 8784 godzin/);
-  assert.equal(bars({ set: { air_filter_operating_time: "8750" } }).filter!.value, "1 dzień");
+  assert.equal(filter!.value, "31%");
+  assert.equal(Math.round(filter!.percent!), 31);
+});
+
+test("shows the time in use in days and hours", () => {
+  assert.equal(bars().filter!.note, "Używany 251 dni 8 godz. z 366 dni");
+  assert.equal(filterAfter(27).note, "Używany 1 dzień 3 godz. z 366 dni");
+  assert.equal(filterAfter(5).note, "Używany 5 godz. z 366 dni");
+  assert.equal(filterAfter(0).note, "Używany 0 godz. z 366 dni");
+  assert.equal(filterAfter(47.8).note, "Używany 2 dni z 366 dni");
+  assert.equal(bars({ language: "en" }).filter!.note, "In use for 251 days 8 h of 366 days");
 });
 
 test("the filter period is an option", () => {
-  assert.equal(bars({}, { filter_months: 9 }).filter!.value, "23 dni");
+  const { filter } = bars({}, { filter_months: 9 });
+  assert.equal(filter!.value, "8%");
+  assert.match(filter!.note!, /z 274 dni 12 godz\.$/);
 });
 
-test("an overdue filter says so instead of showing a negative number", () => {
-  const { filter } = bars({ set: { air_filter_operating_time: "9000" } });
-  assert.equal(filter!.value, "po terminie");
-  assert.equal(filter!.percent, 100);
-  assert.match(filter!.note!, /9000 z 8784/);
+test("an overdue filter says so and fills the bar, because an empty one would show no colour", () => {
+  const filter = filterAfter(9000);
+  assert.equal(filter.value, "po terminie");
+  assert.equal(filter.percent, 100);
+  assert.equal(filter.note, "Używany 375 dni z 366 dni");
+});
+
+test("the filter is green above 30 days, yellow until the end and red after it", () => {
+  const tones = [31, 30.1, 30, 1, 0.5, 0, -0.5].map((days) => daysLeft(days).tone);
+  assert.deepEqual(tones, ["good", "good", "warning", "warning", "warning", "alert", "alert"]);
+});
+
+test("the days at which the filter changes its colour are options", () => {
+  const config = { filter_warning_days: 60, filter_alert_days: 7 };
+  assert.deepEqual([61, 60, 8, 7].map((days) => daysLeft(days, config).tone), ["good", "warning", "warning", "alert"]);
+  assert.equal(daysLeft(5, config).value, "1%");
+  assert.equal(daysLeft(1, { filter_warning_days: 0 }).tone, "good");
+});
+
+test("only the filter has a colour", () => {
+  const { humidity, efficiency } = bars();
+  assert.deepEqual([humidity!.tone, efficiency!.tone], [undefined, undefined]);
 });
 
 test("marks the humidity threshold only while the unit uses it", () => {

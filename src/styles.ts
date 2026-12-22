@@ -234,5 +234,13 @@ export const styles = css`
   .bar i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--primary-text-color); }
   .bar u { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1px; border-radius: 2px; background: #d9822b; }
   .indicator small, .indicator details { display: block; font-size: 13px; line-height: 1.4; color: var(--secondary-text-color); }
+  .indicator.good { --fnc-tone: var(--green-color, #4caf50); }
+  .indicator.warning { --fnc-tone: var(--amber-color, #ffc107); }
+  .indicator.alert { --fnc-tone: var(--red-color, #f44336); }
+  .indicator:is(.good, .warning, .alert) .bar i { background: var(--fnc-tone); }
+  /* Mixed with the colour of the text, so that it can be read in a light and in a dark theme. */
+  .indicator:is(.good, .warning, .alert) :is(.row, small) {
+    color: color-mix(in srgb, var(--fnc-tone) 50%, var(--primary-text-color));
+  }
   summary { cursor: pointer; width: fit-content; }
 `;
