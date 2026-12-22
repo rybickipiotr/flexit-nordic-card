@@ -242,6 +242,7 @@ function filterColours() {
   return {
     bar: rgb(getComputedStyle(row.querySelector(".bar i")!).backgroundColor),
     track: rgb(getComputedStyle(row.querySelector(".bar")!).backgroundColor),
+    outline: rgb(getComputedStyle(row.querySelector(".bar")!).boxShadow.match(/^\w+\([^)]*\)/)?.[0] ?? "transparent"),
     texts: texts.map(rgb),
     contrast: Math.min(...texts.map((color) => {
       const [low, high] = [card, light(color)].sort((a, b) => a - b);
@@ -257,9 +258,9 @@ test("the whole filter indicator is green, yellow or red, and readable in both t
     for (const [hours, expected] of [["6032", "green"], ["8160", "yellow"], ["9000", "red"]] as const) {
       await show({ theme });
       await report({ set: { air_filter_operating_time: hours } });
-      const { bar, track, texts, contrast } = await page.evaluate(filterColours);
-      // The bar of an overdue filter is empty, so its track has to show the colour.
-      if (expected === "red") assert.equal(hue(track), "red", `${theme}: track ${track}`);
+      const { bar, track, outline, texts, contrast } = await page.evaluate(filterColours);
+      // The bar of an overdue filter must look empty, so only its outline shows the colour.
+      assert.deepEqual([track, outline].map(hue), ["none", expected === "red" ? "red" : "none"], `${theme}, ${hours} h: ${track} | ${outline}`);
       assert.deepEqual([bar, ...texts].map(hue), Array(4).fill(expected), `${theme}, ${hours} h: ${[bar, ...texts].join(" | ")}`);
       assert.ok(contrast >= 4.5, `${theme}, ${hours} h: contrast ${contrast.toFixed(1)}`);
       await card().locator(".indicators").screenshot({ path: `shots/filter-${expected}-${theme}.png` });
