@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { findEntities } from "../src/entities.ts";
-import { texts } from "../src/i18n.ts";
-import { filterDays, indicators } from "../src/indicators.ts";
+import { texts } from "../src/localize.ts";
+import { indicators, levels } from "../src/indicators.ts";
 import { read } from "../src/reading.ts";
 import type { CardConfig } from "../src/types.ts";
 import { DEVICE, fixture, type FixtureOptions } from "./fixture.ts";
@@ -11,13 +11,10 @@ function bars(options: FixtureOptions = {}, config: CardConfig = {}) {
   const hass = fixture(options);
   hass.states["sensor.plug"] = { entity_id: "sensor.plug", state: "43.1", attributes: { unit_of_measurement: "W" } };
   const list = indicators(read(hass, findEntities(hass, DEVICE), config), config, texts(hass.locale.language));
-  return Object.fromEntries(list.map((item) => [item.key, item]));
+  // A number and its unit are kept on one line by a no-break space.
+  const plain = (text?: string) => text?.replaceAll("\u00a0", " ");
+  return Object.fromEntries(list.map((item) => [item.key, { ...item, note: plain(item.note) }]));
 }
-
-test("counts the days to the next filter change", () => {
-  assert.equal(filterDays(6032, 12), 114);
-  assert.equal(filterDays(8800, 12), -1);
-});
 
 /** The filter after so many hours; its period of 12 months is 8784 h, which is 366 days. */
 const filterAfter = (hours: number, config: CardConfig = {}) =>
@@ -36,7 +33,7 @@ test("shows the time in use in days and hours", () => {
   assert.equal(filterAfter(5).note, "Używany 5 godz. z 366 dni");
   assert.equal(filterAfter(0).note, "Używany 0 godz. z 366 dni");
   assert.equal(filterAfter(47.8).note, "Używany 2 dni z 366 dni");
-  assert.equal(bars({ language: "en" }).filter!.note, "In use for 251 days 8 h of 366 days");
+  assert.equal(bars({ language: "en" }).filter!.note, "In use for 251 days 8 hr of 366 days");
 });
 
 test("the filter period is an option", () => {
@@ -69,17 +66,46 @@ test("the days at which the filter changes its colour are options", () => {
   assert.equal(daysLeft(1, { filter_warning_days: 0 }).tone, "good");
 });
 
-test("only the filter has a colour", () => {
-  const { humidity, efficiency } = bars();
-  assert.deepEqual([humidity!.tone, efficiency!.tone], [undefined, undefined]);
+const humidityAt = (percent: number, config: CardConfig = {}) =>
+  bars({ set: { extract_air_humidity: String(percent) } }, config).humidity!;
+const humidityTones = (percents: number[], config: CardConfig = {}) => percents.map((percent) => humidityAt(percent, config).tone);
+
+test("the humidity is green from 30 to 50%, yellow from 20 to 60% and red beyond", () => {
+  assert.deepEqual(humidityTones([30, 50]), ["good", "good"]);
+  assert.deepEqual(humidityTones([20, 29, 51, 60]), Array(4).fill("warning"));
+  assert.deepEqual(humidityTones([19, 61]), ["alert", "alert"]);
 });
 
-test("marks the humidity threshold only while the unit uses it", () => {
-  const { humidity } = bars();
-  assert.deepEqual([humidity!.value, humidity!.percent, humidity!.mark], ["49%", 49, 80]);
-  assert.match(humidity!.note!, /80%/);
-  const off = bars({ set: { dehumidification_setpoint_control: "off" } }).humidity!;
-  assert.deepEqual([off.mark, off.note], [undefined, undefined]);
+test("the colour of the humidity belongs to the number that is shown", () => {
+  const { value, tone } = humidityAt(29.6);
+  assert.deepEqual([value, tone], ["30%", "good"]);
+  assert.deepEqual([humidityAt(60.4).value, humidityAt(60.4).tone], ["60%", "warning"]);
+});
+
+test("the limits of the humidity are options", () => {
+  const config = { humidity_alert_below: 30, humidity_warning_below: 40, humidity_warning_above: 60, humidity_alert_above: 70 };
+  assert.deepEqual(humidityTones([29, 30, 40, 60, 70, 71], config), ["alert", "warning", "good", "good", "warning", "alert"]);
+});
+
+test("one limit of the humidity can be moved past the default of the next one", () => {
+  assert.deepEqual(humidityTones([14, 15], { humidity_warning_below: 15 }), ["alert", "good"]);
+  assert.deepEqual(humidityTones([34, 35], { humidity_alert_below: 35 }), ["alert", "good"]);
+  assert.deepEqual(humidityTones([65, 66], { humidity_warning_above: 65 }), ["good", "alert"]);
+  assert.deepEqual(humidityTones([45, 46], { humidity_alert_above: 45 }), ["good", "alert"]);
+});
+
+test("the humidity needs no explanation", () => {
+  assert.equal(bars().humidity!.note, undefined);
+});
+
+test("the efficiency has no colour", () => {
+  assert.equal(bars().efficiency!.tone, undefined);
+});
+
+test("the drawing gets the same percentages and colours as the indicators", () => {
+  const hass = fixture({ set: { air_filter_operating_time: "9000", extract_air_humidity: "55" } });
+  const { filter, humidity } = levels(read(hass, findEntities(hass, DEVICE), {}), {});
+  assert.deepEqual([filter, humidity], [{ percent: 0, tone: "alert" }, { percent: 55, tone: "warning" }]);
 });
 
 test("shows the efficiency that the unit reports and keeps the supply side in the details", () => {
@@ -88,6 +114,10 @@ test("shows the efficiency that the unit reports and keeps the supply side in th
   assert.equal(efficiency!.value, "41%");
   assert.match(efficiency!.detail!, /95%/);
   assert.match(efficiency!.note!, /Rotor zwalnia/);
+});
+
+test("the efficiency is explained only when something limits it", () => {
+  assert.equal(bars({ set: { heat_exchanger_speed: "90" } }).efficiency!.note, undefined);
 });
 
 test("a rotor that stands still is not explained as one that slows down", () => {

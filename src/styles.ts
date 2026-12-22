@@ -76,18 +76,21 @@ export const styles = css`
   text.small { font-size: 15px; }
   text.note { font-size: 14px; fill: var(--secondary-text-color); }
   text.dark { fill: #1b1b1b; }
-  text.overdue { fill: #9b1c1c; font-weight: 500; }
   .light text, text.light { fill: #fff; }
+  .good { --fnc-tone: var(--green-color, #4caf50); }
+  .warning { --fnc-tone: var(--amber-color, #ffc107); }
+  .alert { --fnc-tone: var(--red-color, #f44336); }
+  /* The parts behind these labels are dark in every theme. */
+  svg .tone text { fill: color-mix(in srgb, var(--fnc-tone) 65%, #fff); }
   .area { fill: transparent; }
   text.narrow { display: none; }
   /* The drawing shrinks with the card, so on a phone it has fewer and larger labels. */
   @container (max-width: 479px) {
     text.wide { display: none; }
     text.narrow { display: inline; }
-    text, text.name, text.mid { font-size: 22px; }
+    text, text.mid { font-size: 22px; }
     text.big { font-size: 32px; }
     text.value { font-size: 26px; }
-    text.days { transform: translateY(-6px); }
     .content { padding: 12px; }
   }
   .dim { opacity: 0.5; }
@@ -232,11 +235,7 @@ export const styles = css`
     background: var(--fnc-track);
   }
   .bar i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--primary-text-color); }
-  .bar u { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1px; border-radius: 2px; background: #d9822b; }
   .indicator small, .indicator details { display: block; font-size: 13px; line-height: 1.4; color: var(--secondary-text-color); }
-  .indicator.good { --fnc-tone: var(--green-color, #4caf50); }
-  .indicator.warning { --fnc-tone: var(--amber-color, #ffc107); }
-  .indicator.alert { --fnc-tone: var(--red-color, #f44336); }
   .indicator:is(.good, .warning, .alert) .bar i { background: var(--fnc-tone); }
   /* The bar of an overdue filter is empty, so an outline shows the colour. */
   .indicator.alert .bar { box-shadow: inset 0 0 0 1.5px var(--fnc-tone); }

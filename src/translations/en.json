@@ -1,0 +1,88 @@
+{
+  "mode": {
+    "away": "Away",
+    "home": "Home",
+    "high": "High",
+    "fireplace": "Fireplace",
+    "hood": "Cooker hood",
+    "off": "Off"
+  },
+  "status": {
+    "offline": "No connection to the unit",
+    "offline_text": "Home Assistant gets no data from it. Check its power supply and network.",
+    "off": "Ventilation is off",
+    "off_text": "Nothing turns it back on by itself. Choose a mode to start the fans.",
+    "dehumidifying": "Dehumidification",
+    "slope": "Humidity is rising fast, so the unit ventilates more.",
+    "slope_max": "For {max} min at most.",
+    "setpoint": "Humidity went above the set level, so the unit ventilates more.",
+    "setpoint_value": "Humidity went above {setpoint}, so the unit ventilates more.",
+    "cooling": "Free cooling",
+    "cooling_text": "It is cooler outside than inside, so the unit cools the house with outdoor air.",
+    "cooling_target": "It is cooler outside than inside, so the unit cools the house with outdoor air down to {target}°.",
+    "cooling_rotor": "The rotor stands still so that it does not bring the heat back.",
+    "deicing": "Frost builds up on the heat exchanger and the unit melts it. This is normal and ends by itself.",
+    "air": "The unit ventilates more because the air quality got worse.",
+    "fireplace": "Fireplace mode",
+    "fireplace_time": "Fireplace mode, {minutes} min left",
+    "fireplace_text": "More air is blown in than taken out, so that smoke stays out of the room.",
+    "hood": "Cooker hood mode",
+    "running": "Ventilation is running",
+    "mode": "Mode: {mode}",
+    "filter": "Time to change the filters"
+  },
+  "indicator": {
+    "humidity": "Extract air humidity",
+    "efficiency": "Efficiency reported by the unit",
+    "filter": "Filter",
+    "power": "Power consumption",
+    "details": "Details"
+  },
+  "efficiency": {
+    "rotor_slow": "The rotor slows down when the supply air has reached the set temperature",
+    "rotor_still": "The rotor stands still",
+    "fans_still": "The fans stand still",
+    "heater": "The heater distorts the result",
+    "warm": "It is almost as warm outside as inside, or warmer",
+    "supply": "On the supply side: {value}"
+  },
+  "filter": {
+    "supply": "Supply air filter",
+    "extract": "Extract air filter",
+    "used": "In use for {used} of {period}",
+    "overdue": "Overdue: in use for {used} of {period}"
+  },
+  "air": {
+    "supply": "Supply",
+    "extract": "Extract",
+    "outside": "Outdoor",
+    "exhaust": "Exhaust"
+  },
+  "drawing": {
+    "supply_fan": "Supply air fan",
+    "exhaust_fan": "Exhaust air fan",
+    "rotor": "Rotor {speed}",
+    "rotor_still": "Rotor off",
+    "heater": "Heater",
+    "name": "Cross-section of the ventilation unit",
+    "unknown_model": "Model {model} is unknown, so this is a general diagram."
+  },
+  "modes": {
+    "name": "Mode",
+    "fans": "supply / extract",
+    "waiting": "Waiting for the unit to confirm…"
+  },
+  "off": {
+    "confirm": "Switch the ventilation off? Nothing turns it back on by itself.",
+    "yes": "Switch off",
+    "no": "Cancel"
+  },
+  "error": {
+    "none": "No unit of the Flexit Nordic (BACnet) integration found.",
+    "several": "There are several units. Choose one with the device_id option.",
+    "missing": "There is no device {id}. Check the device_id option.",
+    "mode": "The mode was not changed: {reason}",
+    "connection": "no answer from Home Assistant",
+    "timeout": "The unit did not confirm the change of the mode."
+  }
+}

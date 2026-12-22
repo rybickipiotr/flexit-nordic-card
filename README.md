@@ -6,6 +6,16 @@ integration. Unofficial: not made or endorsed by Flexit.
 
 Work in progress.
 
+## Languages
+
+The card speaks the language that the user has chosen in Home Assistant. The
+texts are in `src/translations/<language>.json`, English is the source, and what
+a translation lacks is shown in English. The names of the states of the unit
+come from the integration.
+
+To add a language, copy `en.json`, translate it and name it in `LANGUAGES` in
+`src/localize.ts`. `npm test` checks the keys and the placeholders.
+
 ## Development
 
 ```bash

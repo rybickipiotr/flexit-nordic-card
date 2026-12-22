@@ -1,6 +1,7 @@
 import { nothing, svg, type TemplateResult } from "lit";
 import type { Key } from "../entities.ts";
-import type { Texts } from "../i18n.ts";
+import type { Levels } from "../indicators.ts";
+import type { Texts } from "../localize.ts";
 import type { Fan, Reading, Temperature } from "../reading.ts";
 import type { Side } from "../types.ts";
 import { tempColor } from "./colors.ts";
@@ -8,8 +9,7 @@ import { tempColor } from "./colors.ts";
 export interface View {
   r: Reading;
   x: Texts;
-  /** Days to the next filter change; negative when overdue. */
-  filterDays?: number;
+  levels: Levels;
   /** Opens the details of an entity. */
   tap(key: Key): void;
 }
@@ -82,10 +82,8 @@ export function fan(x: number, y: number, speed: Fan) {
   </g>`;
 }
 
-/** The name of an air stream; narrow cards use the shorter one in larger type. */
 export function airName(x: Texts, air: "supply" | "extract" | "outside" | "exhaust", at: number, y: number, anchor = "middle") {
-  return svg`<text class="name wide" text-anchor=${anchor} x=${at} y=${y}>${x.t(`air.${air}`)}</text>
-    <text class="name narrow" text-anchor=${anchor} x=${at} y=${y}>${x.t(`air.${air}.short`)}</text>`;
+  return svg`<text text-anchor=${anchor} x=${at} y=${y}>${x.t(`air.${air}`)}</text>`;
 }
 
 /** The name of a part with its reading, if there is one. */
@@ -94,7 +92,7 @@ export const named = (name: string, reading: string) => (reading ? `${name} ${re
 export function fanName(view: View, key: "supplyFan" | "exhaustFan"): string {
   const { percent, rpm } = view.r[key];
   const speed = [percent !== undefined && view.x.p(percent), rpm !== undefined && `${view.x.n(rpm)} rpm`];
-  return named(view.x.t(key === "supplyFan" ? "fan.supply" : "fan.exhaust"), speed.filter(Boolean).join(", "));
+  return named(view.x.t(key === "supplyFan" ? "drawing.supply_fan" : "drawing.exhaust_fan"), speed.filter(Boolean).join(", "));
 }
 
 export function fanLabel(view: View, key: "supplyFan" | "exhaustFan", x: number, y: number) {
@@ -114,7 +112,7 @@ export function temperatureText(view: View, temperature: Temperature | undefined
 export function rotorText(view: View): string {
   const speed = view.r.rotor;
   if (speed === undefined) return "";
-  return speed === 0 ? view.x.t("rotor.still") : view.x.t("rotor", { speed: view.x.p(speed) });
+  return speed === 0 ? view.x.t("drawing.rotor_still") : view.x.t("drawing.rotor", { speed: view.x.p(speed) });
 }
 
 export const DEFS = svg`

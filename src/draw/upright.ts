@@ -1,5 +1,4 @@
 import { nothing, svg, type TemplateResult } from "lit";
-import { filterText } from "../indicators.ts";
 import type { Side } from "../types.ts";
 import {
   airCycle, airName, DEFS, fan, fanLabel, fanName, mirror, named, rotorCycle, rotorText, stream, tappable, temperatureText, type View,
@@ -76,7 +75,7 @@ export function upright(side: Side, view: View): TemplateResult {
     )}
     <text class="note wide" x=${m.x(DUCT.hood)} y="68">${x.t("mode.hood")}</text>
     ${tappable(view, "filterHours", x.t("filter.extract"), svg`
-      ${m.area(DUCT.extract - 54, 146, 108, 56)}<text class="dark" x=${m.x(DUCT.extract)} y="186">${x.t("filter")}</text>`)}
+      ${m.area(DUCT.extract - 54, 146, 108, 56)}<text class="dark" x=${m.x(DUCT.extract)} y="186">${x.t("indicator.filter")}</text>`)}
     ${tappable(view, "filterHours", filterName(view), svg`
       ${m.area(DUCT.outside - 54, 146, 108, 56)}${filterLabel(view, m.x(DUCT.outside))}`)}
     <g class="light">
@@ -84,25 +83,28 @@ export function upright(side: Side, view: View): TemplateResult {
         ${m.area(250, 146, 120, 334)}<text class="mid" x="310" y="174">${rotorText(view)}</text>`)}
       ${tappable(view, "supplyFan", fanName(view, "supplyFan"), svg`${m.area(116, 342, 110, 144)}${fanLabel(view, "supplyFan", m.x(170), 359)}`)}
       ${tappable(view, "exhaustFan", fanName(view, "exhaustFan"), svg`${m.area(456, 226, 130, 154)}${fanLabel(view, "exhaustFan", m.x(520), 356)}`)}
-      ${r.humidity === undefined ? nothing : tappable(view, "humidity", named(x.t("humidity"), x.p(r.humidity)), svg`
-        ${m.area(102, 206, 66, 44)}<text class="small wide" text-anchor=${m.end} x=${m.x(164)} y="224">RH</text>
-        <text class="mid" text-anchor=${m.end} x=${m.x(164)} y="243">${x.p(r.humidity)}</text>`)}
-      ${r.heaterW === undefined ? nothing : tappable(view, "heater", named(x.t("heater"), x.watts(r.heaterW)), svg`
-        ${m.area(44, 290, 196, 48)}<text class="small wide" text-anchor=${m.start} x=${m.x(122)} y="305">${x.t("heater")}</text>
+      ${r.humidity === undefined ? nothing : tappable(view, "humidity", named(x.t("indicator.humidity"), x.p(r.humidity)), svg`
+        ${m.area(102, 206, 66, 44)}<g class="tone ${view.levels.humidity!.tone}">
+          <text class="small wide" text-anchor=${m.end} x=${m.x(164)} y="224">RH</text>
+          <text class="mid" text-anchor=${m.end} x=${m.x(164)} y="243">${x.p(r.humidity)}</text>
+        </g>`)}
+      ${r.heaterW === undefined ? nothing : tappable(view, "heater", named(x.t("drawing.heater"), x.watts(r.heaterW)), svg`
+        ${m.area(44, 290, 196, 48)}<text class="small wide" text-anchor=${m.start} x=${m.x(122)} y="305">${x.t("drawing.heater")}</text>
         <text class="mid" text-anchor=${m.start} x=${m.x(122)} y="323">${x.watts(r.heaterW)}</text>`)}
     </g>
   </svg>`;
 }
 
-const filterName = ({ filterDays, x }: View) =>
-  named(x.t("filter.supply"), filterDays === undefined ? "" : filterText(filterDays, x));
+const filterName = ({ levels: { filter }, x }: View) => named(x.t("filter.supply"), filter ? x.p(filter.percent) : "");
 
-function filterLabel({ filterDays, x }: View, at: number) {
-  if (filterDays === undefined) return svg`<text class="dark" x=${at} y="186">${x.t("filter")}</text>`;
-  const overdue = filterDays < 0;
-  const text = overdue ? x.t("filter.change") : filterText(filterDays, x);
-  return svg`<text class="dark small wide" x=${at} y="177">${x.t("filter")}</text>
-    <text class="days ${overdue ? "overdue" : "dark"}" x=${at} y="195">${text}</text>`;
+function filterLabel({ levels: { filter }, x }: View, at: number) {
+  const name = x.t("indicator.filter");
+  if (!filter) return svg`<text class="dark" x=${at} y="186">${name}</text>`;
+  const percent = x.p(filter.percent);
+  // On a dark display, because yellow and green cannot be read on steel.
+  return svg`<rect class="display" x=${at - 48} y="165" width="96" height="31" rx="4"></rect>
+    <g class="tone ${filter.tone}"><text class="mid wide" x=${at} y="186">${name} ${percent}</text>
+      <text class="mid narrow" x=${at} y="188">${percent}</text></g>`;
 }
 
 /** The front row of ducts is lower and larger than the back row. */

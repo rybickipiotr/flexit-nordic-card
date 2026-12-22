@@ -3,19 +3,20 @@ import { test } from "node:test";
 import { tempColor } from "../src/draw/colors.ts";
 import { drawing } from "../src/draw/index.ts";
 import { findEntities } from "../src/entities.ts";
-import { texts } from "../src/i18n.ts";
+import { levels } from "../src/indicators.ts";
+import { texts } from "../src/localize.ts";
 import { resolveUnit } from "../src/model.ts";
 import { read } from "../src/reading.ts";
 import { DEVICE, fixture, type FixtureOptions } from "./fixture.ts";
 import { flatten, labels } from "./render.ts";
 
-function draw(options: FixtureOptions = {}, filterDays: number | undefined = 114) {
+function draw(options: FixtureOptions = {}) {
   const hass = fixture(options);
   const r = read(hass, findEntities(hass, DEVICE), {});
   const unit = resolveUnit(hass.devices[DEVICE]!);
-  return flatten(drawing(unit, { r, x: texts(hass.locale.language), filterDays, tap: () => {} }));
+  return flatten(drawing(unit, { r, x: texts(hass.locale.language), levels: levels(r, {}), tap: () => {} }));
 }
-const AIR = ["Nawiewane", "Wywiewane", "Okap", "Czerpane", "Wyrzucane"];
+const AIR = ["Nawiew", "Wywiew", "Okap", "Czerpnia", "Wyrzutnia"];
 const ducts = (markup: string) => labels(markup).map((label) => label.text).filter((text) => AIR.includes(text));
 const spins = (markup: string) => [...markup.matchAll(/class="spin fan" style="animation-duration:([\d.]+)s"/g)].map((m) => Number(m[1]));
 
@@ -33,7 +34,7 @@ test("a left-hand unit is the mirror image, with readable labels", () => {
 
 test("shows the readings", () => {
   const texts = labels(draw()).map((label) => label.text);
-  for (const text of ["9,8°", "21,5°", "22,1°", "17,0°", "35%", "1652 rpm", "Rotor 5%", "0 W", "49%", "114 dni"]) {
+  for (const text of ["9,8°", "21,5°", "22,1°", "17,0°", "35%", "1652 rpm", "Rotor 5%", "0 W", "49%", "Filtr 31%"]) {
     assert.ok(texts.includes(text), text);
   }
 });
@@ -64,14 +65,44 @@ test("temperatures of still air are dimmed", () => {
 
 test("the names of the parts include their readings, because a screen reader hears nothing else", () => {
   const picture = draw();
-  for (const name of ["Nawiewane 21,5°", "Czerpane 9,8°", "Wentylator nawiewu 35%, 1652 rpm", "Nagrzewnica 0 W",
-    "Wilgotność wywiewu 49%", "Filtr nawiewu 114 dni", "Filtr wywiewu", "Rotor 5%"]) {
+  for (const name of ["Nawiew 21,5°", "Czerpnia 9,8°", "Wentylator nawiewu 35%, 1652 rpm", "Nagrzewnica 0 W",
+    "Wilgotność wywiewu 49%", "Filtr nawiewu 31%", "Filtr wywiewu", "Rotor 5%"]) {
     assert.ok(picture.replaceAll("\u00a0", " ").includes(`aria-label="${name}"`), name);
   }
 });
 
-test("an overdue filter is marked", () => {
-  assert.match(draw({}, -3), /class="days overdue"[^>]*>wymień</);
+/** The colour class of the group with this label. */
+const tone = (markup: string, label: string) =>
+  markup.match(new RegExp(`<g class="tone (\\w+)">(?:(?!</g>).)*>${label}<`, "s"))?.[1];
+
+test("the filter and the humidity have the colours of their indicators", () => {
+  const picture = (air_filter_operating_time: string, extract_air_humidity: string) =>
+    draw({ set: { air_filter_operating_time, extract_air_humidity } });
+  const calm = picture("6032", "49");
+  assert.deepEqual([tone(calm, "Filtr 31%"), tone(calm, "RH"), tone(calm, "49%")], ["good", "good", "good"]);
+  const close = picture("8160", "55");
+  assert.deepEqual([tone(close, "Filtr 7%"), tone(close, "RH"), tone(close, "55%")], ["warning", "warning", "warning"]);
+  const over = picture("9000", "78");
+  assert.deepEqual([tone(over, "Filtr 0%"), tone(over, "RH"), tone(over, "78%")], ["alert", "alert", "alert"]);
+});
+
+test("the drawing does not count the days of the filter", () => {
+  assert.doesNotMatch(draw(), /dni|wymień/);
+});
+
+test("a filter without a counter shows only its name", () => {
+  const picture = draw({ set: { air_filter_operating_time: null } });
+  assert.equal(labels(picture).filter((label) => label.text === "Filtr").length, 2);
+  assert.doesNotMatch(picture, /undefined|NaN/);
+});
+
+test("the air streams have the same names at every width", () => {
+  for (const model_id of ["S7 SW RER", "CL4 RER"]) {
+    const names = labels(draw({ model_id })).map((label) => label.text);
+    for (const name of ["Nawiew", "Wywiew", "Czerpnia", "Wyrzutnia"]) {
+      assert.equal(names.filter((text) => text === name).length, 1, `${model_id}: ${name}`);
+    }
+  }
 });
 
 test("a unit without its own drawing gets the neutral one, on the right side", () => {
@@ -79,8 +110,8 @@ test("a unit without its own drawing gets the neutral one, on the right side", (
   const left = draw({ model_id: "CL4 REL" });
   assert.doesNotMatch(right, /class="cabinet"/);
   const side = (markup: string, text: string) => labels(markup).find((label) => label.text === text)!.x;
-  assert.ok(side(right, "Nawiewane") < side(right, "Czerpane"));
-  assert.ok(side(left, "Nawiewane") > side(left, "Czerpane"));
+  assert.ok(side(right, "Nawiew") < side(right, "Czerpnia"));
+  assert.ok(side(left, "Nawiew") > side(left, "Czerpnia"));
 });
 
 test("colours go from blue to red and stay within the scale", () => {

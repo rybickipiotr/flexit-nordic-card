@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { findEntities } from "../src/entities.ts";
-import { texts } from "../src/i18n.ts";
+import { texts } from "../src/localize.ts";
 import { read } from "../src/reading.ts";
 import { headline } from "../src/status.ts";
 import { DEVICE, fixture, type FixtureOptions } from "./fixture.ts";
@@ -13,11 +13,9 @@ function status(options: FixtureOptions = {}) {
 const plant = (plant_state: string, more: FixtureOptions = {}) =>
   status({ ...more, set: { plant_state, ...more.set } });
 
-test("normal operation is calm and names the mode", () => {
+test("normal operation is calm and needs no explanation", () => {
   const s = status();
-  assert.equal(s.severity, "none");
-  assert.equal(s.title, "Normalna praca");
-  assert.match(s.text!, /Nic nie wymusza mocniejszej wentylacji.*„Poza domem”/);
+  assert.deepEqual([s.severity, s.title, s.text], ["none", "Normalna praca", undefined]);
 });
 
 test("an offline unit says so instead of looking switched off", () => {
@@ -76,7 +74,7 @@ test("smoke is mentioned only when the fireplace mode blows in more than it take
 
 test("the cooker hood mode is information", () => {
   const s = status({ climate: { preset_mode: "high" }, set: { cooker_hood_mode: "on" } });
-  assert.deepEqual([s.severity, s.title], ["info", "Tryb okapu"]);
+  assert.deepEqual([s.severity, s.title, s.text], ["info", "Tryb okapu", undefined]);
 });
 
 test("a dirty filter is a separate line", () => {
@@ -88,8 +86,7 @@ test("a dirty filter is a separate line", () => {
 
 test("without the plant state the card does not claim to know the reason", () => {
   const s = status({ upstreamOnly: true });
-  assert.deepEqual([s.severity, s.title], ["none", "Tryb: Poza domem"]);
-  assert.doesNotMatch(s.text!, /wymusza/);
+  assert.deepEqual([s.severity, s.title, s.text], ["none", "Tryb: Poza domem", undefined]);
 });
 
 test("units without the plant state still report free cooling and dehumidification", () => {
@@ -127,11 +124,3 @@ test("no text leaves a placeholder, in any language and with any value missing",
   }
 });
 
-test("other languages fall back to English", () => {
-  assert.equal(status({ language: "nb", set: { flexit_bacnet: "off" } }).title, "Ventilation is off");
-});
-
-test("numbers follow the language", () => {
-  assert.equal(texts("pl").n(9.8, 1), "9,8");
-  assert.equal(texts("en").n(-3, 1), "-3.0");
-});

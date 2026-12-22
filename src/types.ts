@@ -49,6 +49,14 @@ export interface CardConfig {
   filter_warning_days?: number;
   /** The filter is red when no more days than this are left, 0 by default. */
   filter_alert_days?: number;
+  /** The humidity is red below this percentage, 20 by default. */
+  humidity_alert_below?: number;
+  /** The humidity is yellow below this percentage, 30 by default. */
+  humidity_warning_below?: number;
+  /** The humidity is yellow above this percentage, 50 by default. */
+  humidity_warning_above?: number;
+  /** The humidity is red above this percentage, 60 by default. */
+  humidity_alert_above?: number;
   read_only?: boolean;
   hide?: Section[];
 }

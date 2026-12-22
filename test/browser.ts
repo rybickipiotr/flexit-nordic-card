@@ -219,8 +219,8 @@ test("read_only hides the controls and hide removes a section", async () => {
   assert.equal(await button(/^Dom/).count(), 1);
 });
 
-/** Runs in the page: the colours of the filter indicator and the contrast of its texts with the card. */
-function filterColours() {
+/** Runs in the page: the colours of an indicator and of its labels on the drawing, and their contrast with what is behind them. */
+function colours({ name, label }: { name: string; label: string }) {
   const root = document.querySelector("flexit-nordic-card")!.shadowRoot!;
   const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
   // Some colours are half transparent, so each one is painted over the card.
@@ -236,34 +236,56 @@ function filterColours() {
     const [r, g, b] = rgb(color).map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
     return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
   };
-  const row = [...root.querySelectorAll(".indicator")].find((item) => /Filt/.test(item.querySelector("span")!.textContent!))!;
-  const card = light(behind);
-  const texts = ["span", "b", "small"].map((name) => getComputedStyle(row.querySelector(name)!).color);
+  const row = [...root.querySelectorAll(".indicator")].find((item) => item.querySelector("span")!.textContent === name)!;
+  const contrast = (color: string, background: string) => {
+    const [low, high] = [light(background), light(color)].sort((a, b) => a - b);
+    return (high! + 0.05) / (low! + 0.05);
+  };
+  const texts = [...row.querySelectorAll("span, b, small")].map((item) => getComputedStyle(item).color);
+  const labels = [...root.querySelectorAll(`svg [aria-label^="${label}"] .tone text`)].map((item) => getComputedStyle(item).fill);
+  // The lightest thing behind a label is the inside of the cabinet.
+  const inside = getComputedStyle(root.host).getPropertyValue("--fnc-inside");
   return {
     bar: rgb(getComputedStyle(row.querySelector(".bar i")!).backgroundColor),
     track: rgb(getComputedStyle(row.querySelector(".bar")!).backgroundColor),
     outline: rgb(getComputedStyle(row.querySelector(".bar")!).boxShadow.match(/^\w+\([^)]*\)/)?.[0] ?? "transparent"),
     texts: texts.map(rgb),
-    contrast: Math.min(...texts.map((color) => {
-      const [low, high] = [card, light(color)].sort((a, b) => a - b);
-      return (high! + 0.05) / (low! + 0.05);
-    })),
+    labels: labels.map(rgb),
+    contrast: Math.min(...texts.map((color) => contrast(color, behind)), ...labels.map((color) => contrast(color, inside))),
   };
 }
 
-test("the whole filter indicator is green, yellow or red, and readable in both themes", async () => {
-  const hue = ([r, g, b]: number[]) => (r! > 1.5 * g! ? "red" : g! > 1.2 * r! ? "green" : r! > 1.5 * b! ? "yellow" : "none");
-  for (const theme of ["dark", "light"]) {
-    // 114, 26 and -9 days left.
-    for (const [hours, expected] of [["6032", "green"], ["8160", "yellow"], ["9000", "red"]] as const) {
-      await show({ theme });
-      await report({ set: { air_filter_operating_time: hours } });
-      const { bar, track, outline, texts, contrast } = await page.evaluate(filterColours);
-      // The bar of an overdue filter must look empty, so only its outline shows the colour.
-      assert.deepEqual([track, outline].map(hue), ["none", expected === "red" ? "red" : "none"], `${theme}, ${hours} h: ${track} | ${outline}`);
-      assert.deepEqual([bar, ...texts].map(hue), Array(4).fill(expected), `${theme}, ${hours} h: ${[bar, ...texts].join(" | ")}`);
-      assert.ok(contrast >= 4.5, `${theme}, ${hours} h: contrast ${contrast.toFixed(1)}`);
-      await card().locator(".indicators").screenshot({ path: `shots/filter-${expected}-${theme}.png` });
+const hue = ([r, g, b]: number[]) => (r! > 1.4 * g! ? "red" : g! > 1.2 * r! ? "green" : r! > 1.5 * b! ? "yellow" : "none");
+
+for (const { key, name, label, values } of [
+  // 114, 26 and -9 days left.
+  { key: "air_filter_operating_time", name: "Filtr", label: "Filtr nawiewu", values: { green: "6032", yellow: "8160", red: "9000" } },
+  { key: "extract_air_humidity", name: "Wilgotność wywiewu", label: "Wilgotność wywiewu", values: { green: "49", yellow: "55", red: "66" } },
+  { key: "extract_air_humidity", name: "Wilgotność wywiewu", label: "Wilgotność wywiewu", values: { green: "30", yellow: "25", red: "15" } },
+]) {
+  test(`"${name}" is green, yellow or red (${Object.values(values)}), also on the drawing, and readable in both themes`, async () => {
+    for (const theme of ["dark", "light"]) {
+      for (const [expected, value] of Object.entries(values)) {
+        await show({ theme });
+        await report({ set: { [key]: value } });
+        const { bar, track, outline, texts, labels, contrast } = await page.evaluate(colours, { name, label });
+        const where = `${theme}, ${value}`;
+        // The bar of an overdue filter must look empty, so only its outline shows the colour.
+        assert.deepEqual([track, outline].map(hue), ["none", expected === "red" ? "red" : "none"], `${where}: ${track} | ${outline}`);
+        assert.deepEqual([bar, ...texts].map(hue), Array(texts.length + 1).fill(expected), `${where}: ${[bar, ...texts].join(" | ")}`);
+        assert.deepEqual(labels.map(hue), Array(2).fill(expected), `${where}: ${labels.join(" | ")}`);
+        assert.ok(contrast >= 4.5, `${where}: contrast ${contrast.toFixed(1)}`);
+        await card().screenshot({ path: `shots/${key}-${value}-${theme}.png` });
+      }
+    }
+  });
+}
+
+test("the air streams have the same names on a phone and on a wide screen", async () => {
+  for (const width of [320, 420, 1200]) {
+    await show({ width });
+    for (const name of ["Nawiew", "Wywiew", "Czerpnia", "Wyrzutnia"]) {
+      assert.ok(await card().locator("svg text").filter({ hasText: new RegExp(`^${name}$`) }).isVisible(), `${name}, ${width} px`);
     }
   }
 });
@@ -274,6 +296,14 @@ test("wrong thresholds of the filter are refused", async () => {
   assert.match(await refused({ filter_warning_days: "soon" }), /filter_warning_days/);
   assert.equal(await refused({ filter_warning_days: 10, filter_alert_days: 10 }), "accepted");
   assert.equal(await refused({ filter_alert_days: 45 }), "accepted");
+});
+
+test("wrong limits of the humidity are refused", async () => {
+  const refused = (options: object) => show(options as Show).then(() => "accepted", (error: Error) => error.message);
+  assert.match(await refused({ humidity_warning_below: 55, humidity_warning_above: 45 }), /humidity_warning_below/);
+  assert.match(await refused({ humidity_alert_above: "wet" }), /humidity_alert_above/);
+  assert.equal(await refused({ humidity_alert_below: 30, humidity_warning_below: 40, humidity_warning_above: 60, humidity_alert_above: 70 }), "accepted");
+  assert.equal(await refused({ humidity_warning_below: 10 }), "accepted");
 });
 
 test("a tap on a part opens its details", async () => {

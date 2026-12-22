@@ -1,8 +1,8 @@
 import { html, LitElement, nothing, svg, type PropertyValues } from "lit";
 import { drawing } from "./draw/index.ts";
 import { findEntities, pickDevice, type EntityMap, type Key } from "./entities.ts";
-import { texts, type TextKey, type Texts } from "./i18n.ts";
-import { filterDays, filterLimits, filterMonths, indicators, type Indicator } from "./indicators.ts";
+import { texts, type TextKey, type Texts } from "./localize.ts";
+import { filterLimits, humidityLimits, indicators, levels, type Indicator } from "./indicators.ts";
 import { resolveUnit } from "./model.ts";
 import { activeMode, availableModes, commands, failure } from "./modes.ts";
 import { read, type Reading } from "./reading.ts";
@@ -60,6 +60,12 @@ class FlexitNordicCard extends LitElement {
     const { warning, alert } = filterLimits(config);
     if (!Number.isFinite(warning) || !Number.isFinite(alert) || warning < alert) {
       throw new Error("filter_warning_days and filter_alert_days must be numbers, the first not lower than the second");
+    }
+    const limits = humidityLimits(config);
+    if (!limits.every((limit, i) => Number.isFinite(limit) && (i === 0 || limit >= limits[i - 1]!))) {
+      throw new Error(
+        "humidity_alert_below, humidity_warning_below, humidity_warning_above and humidity_alert_above must be numbers, none lower than the one before",
+      );
     }
     this.config = config;
   }
@@ -135,14 +141,14 @@ class FlexitNordicCard extends LitElement {
     const view = {
       r,
       x,
-      filterDays: r.filterHours === undefined ? undefined : filterDays(r.filterHours, filterMonths(this.config!)),
+      levels: levels(r, this.config!),
       tap: (key: Key) => this.openDetails(map[key]),
     };
-    return html`<section aria-label=${x.t("drawing")}>
+    return html`<section aria-label=${x.t("drawing.name")}>
       <h2>${device.name_by_user || device.name} <span>${unit.model}</span></h2>
       ${drawing(unit, view)}
       ${unit.family === "neutral" && unit.model
-        ? html`<p class="notice">${x.t("model.unknown", { model: unit.model })}</p>`
+        ? html`<p class="notice">${x.t("drawing.unknown_model", { model: unit.model })}</p>`
         : nothing}
     </section>`;
   }
@@ -166,7 +172,7 @@ class FlexitNordicCard extends LitElement {
     const waiting = this.pending !== undefined;
     const selected = this.pending ?? active;
     return html`<section>
-      <h3>${x.t("modes")} <span>${x.t("modes.fans")}</span></h3>
+      <h3>${x.t("modes.name")} <span>${x.t("modes.fans")}</span></h3>
       <div class="modes">
         ${availableModes(r).map((mode) => {
           const { supply, extract } = r.setpoints[mode] ?? {};
@@ -205,12 +211,9 @@ class FlexitNordicCard extends LitElement {
           <button class="row" @click=${() => this.openDetails(entity(item))}><span>${item.name}</span><b>${item.value}</b></button>
           ${item.percent === undefined
             ? nothing
-            : html`<div class="bar">
-                <i style="width:${item.percent}%"></i>
-                ${item.mark === undefined ? nothing : html`<u style="left:${item.mark}%"></u>`}
-              </div>`}
+            : html`<div class="bar"><i style="width:${item.percent}%"></i></div>`}
           ${item.note ? html`<small>${item.note}</small>` : nothing}
-          ${item.detail ? html`<details><summary>${x.t("details")}</summary>${item.detail}</details>` : nothing}
+          ${item.detail ? html`<details><summary>${x.t("indicator.details")}</summary>${item.detail}</details>` : nothing}
         </div>`,
       )}
     </section>`;

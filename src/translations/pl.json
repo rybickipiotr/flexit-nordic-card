@@ -1,0 +1,88 @@
+{
+  "mode": {
+    "away": "Poza domem",
+    "home": "Dom",
+    "high": "Wysoki",
+    "fireplace": "Kominek",
+    "hood": "Okap",
+    "off": "Wyłącz"
+  },
+  "status": {
+    "offline": "Brak połączenia z centralą",
+    "offline_text": "Home Assistant nie dostaje z niej danych. Sprawdź jej zasilanie i sieć.",
+    "off": "Wentylacja jest wyłączona",
+    "off_text": "Nic nie włączy jej samo. Wybierz tryb, żeby wentylatory ruszyły.",
+    "dehumidifying": "Osuszanie",
+    "slope": "Wilgotność szybko rośnie, więc centrala mocniej wentyluje.",
+    "slope_max": "Najdłużej przez {max} min.",
+    "setpoint": "Wilgotność przekroczyła zadaną, więc centrala mocniej wentyluje.",
+    "setpoint_value": "Wilgotność przekroczyła {setpoint}, więc centrala mocniej wentyluje.",
+    "cooling": "Free cooling",
+    "cooling_text": "Na zewnątrz jest chłodniej niż w domu, więc centrala chłodzi dom powietrzem z zewnątrz.",
+    "cooling_target": "Na zewnątrz jest chłodniej niż w domu, więc centrala chłodzi dom powietrzem z zewnątrz do {target}°.",
+    "cooling_rotor": "Rotor stoi, żeby nie oddawać ciepła z powrotem.",
+    "deicing": "Na wymienniku zbiera się szron i centrala go topi. To normalne i mija samo.",
+    "air": "Centrala mocniej wentyluje, bo pogorszyła się jakość powietrza.",
+    "fireplace": "Tryb kominka",
+    "fireplace_time": "Tryb kominka, jeszcze {minutes} min",
+    "fireplace_text": "Nawiew jest mocniejszy od wywiewu, żeby dym nie cofał się do pokoju.",
+    "hood": "Tryb okapu",
+    "running": "Wentylacja pracuje",
+    "mode": "Tryb: {mode}",
+    "filter": "Filtry do wymiany"
+  },
+  "indicator": {
+    "humidity": "Wilgotność wywiewu",
+    "efficiency": "Sprawność według centrali",
+    "filter": "Filtr",
+    "power": "Pobór prądu",
+    "details": "Szczegóły"
+  },
+  "efficiency": {
+    "rotor_slow": "Rotor zwalnia, gdy nawiew ma już zadaną temperaturę",
+    "rotor_still": "Rotor stoi",
+    "fans_still": "Wentylatory stoją",
+    "heater": "Nagrzewnica zniekształca wynik",
+    "warm": "Na zewnątrz jest prawie tak ciepło jak w domu albo cieplej",
+    "supply": "Po stronie nawiewu: {value}"
+  },
+  "filter": {
+    "supply": "Filtr nawiewu",
+    "extract": "Filtr wywiewu",
+    "used": "Używany {used} z {period}",
+    "overdue": "Po terminie: używany {used} z {period}"
+  },
+  "air": {
+    "supply": "Nawiew",
+    "extract": "Wywiew",
+    "outside": "Czerpnia",
+    "exhaust": "Wyrzutnia"
+  },
+  "drawing": {
+    "supply_fan": "Wentylator nawiewu",
+    "exhaust_fan": "Wentylator wywiewu",
+    "rotor": "Rotor {speed}",
+    "rotor_still": "Rotor stoi",
+    "heater": "Nagrzewnica",
+    "name": "Przekrój centrali wentylacyjnej",
+    "unknown_model": "Model {model} jest nieznany, więc to schemat ogólny."
+  },
+  "modes": {
+    "name": "Tryb",
+    "fans": "nawiew / wywiew",
+    "waiting": "Czekam na potwierdzenie centrali…"
+  },
+  "off": {
+    "confirm": "Wyłączyć wentylację? Nic nie włączy jej z powrotem samo.",
+    "yes": "Wyłącz wentylację",
+    "no": "Anuluj"
+  },
+  "error": {
+    "none": "Nie ma centrali z integracji Flexit Nordic (BACnet).",
+    "several": "Jest kilka central. Wybierz jedną opcją device_id.",
+    "missing": "Nie ma urządzenia {id}. Sprawdź opcję device_id.",
+    "mode": "Nie udało się zmienić trybu: {reason}",
+    "connection": "Home Assistant nie odpowiada",
+    "timeout": "Centrala nie potwierdziła zmiany trybu."
+  }
+}

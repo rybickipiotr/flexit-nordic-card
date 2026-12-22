@@ -1,4 +1,4 @@
-import type { TextKey, Texts } from "./i18n.ts";
+import type { TextKey, Texts } from "./localize.ts";
 import type { Reading } from "./reading.ts";
 
 export type Severity = "none" | "info" | "warning" | "alert";
@@ -39,9 +39,9 @@ function reason(r: Reading, x: Texts): Omit<Headline, "filter"> {
   const plant = r.plantState;
   const severity = plant === undefined ? undefined : (SEVERITY[plant] ?? "warning");
 
-  if (!r.online) return { severity: "alert", title: x.t("status.offline"), text: x.t("status.offline.text") };
+  if (!r.online) return { severity: "alert", title: x.t("status.offline"), text: x.t("status.offline_text") };
   if (severity === "alert") return { severity, title: r.plantText! };
-  if (r.off) return { severity: "alert", title: x.t("status.off"), text: x.t("status.off.text") };
+  if (r.off) return { severity: "alert", title: x.t("status.off"), text: x.t("status.off_text") };
   if (plant !== undefined && plant !== "normal_operation") {
     return { severity: severity!, title: r.plantText!, text: explain(plant, r, x) };
   }
@@ -58,25 +58,21 @@ function reason(r: Reading, x: Texts): Omit<Headline, "filter"> {
       title:
         r.fireplaceMinutes === undefined
           ? x.t("status.fireplace")
-          : x.t("status.fireplace.time", { minutes: x.n(r.fireplaceMinutes) }),
-      text: supply && extract && supply > extract ? x.t("status.fireplace.text") : undefined,
+          : x.t("status.fireplace_time", { minutes: x.n(r.fireplaceMinutes) }),
+      text: supply && extract && supply > extract ? x.t("status.fireplace_text") : undefined,
     };
   }
-  if (r.hood) return { severity: "info", title: x.t("status.hood"), text: x.t("status.hood.text") };
+  if (r.hood) return { severity: "info", title: x.t("status.hood") };
 
-  const modeKey = `mode.${r.preset}` as TextKey;
-  const mode = r.preset && ["away", "home", "high"].includes(r.preset) ? x.t(modeKey) : undefined;
+  // Without the plant state the unit does not say why it runs like this, so neither does the card.
   if (plant === undefined) {
-    // The unit does not say why it runs like this, so neither does the card.
-    return mode
-      ? { severity: "none", title: x.t("status.mode", { mode }), text: x.t("status.mode.text") }
-      : { severity: "none", title: x.t("status.running") };
+    const known = r.preset && ["away", "home", "high"].includes(r.preset);
+    return {
+      severity: "none",
+      title: known ? x.t("status.mode", { mode: x.t(`mode.${r.preset}` as TextKey) }) : x.t("status.running"),
+    };
   }
-  return {
-    severity: "none",
-    title: r.plantText!,
-    text: [x.t("status.normal"), mode && x.t("status.normal.mode", { mode })].filter(Boolean).join(" "),
-  };
+  return { severity: "none", title: r.plantText! };
 }
 
 function explain(plant: string, r: Reading, x: Texts): string | undefined {
@@ -84,18 +80,18 @@ function explain(plant: string, r: Reading, x: Texts): string | undefined {
     case "dehumidification_slope":
       return join(
         x.t("status.slope"),
-        r.dehumidificationMax !== undefined && x.t("status.slope.max", { max: x.n(r.dehumidificationMax) }),
+        r.dehumidificationMax !== undefined && x.t("status.slope_max", { max: x.n(r.dehumidificationMax) }),
       );
     case "dehumidification_setpoint":
       return r.humiditySetpoint === undefined
         ? x.t("status.setpoint")
-        : x.t("status.setpoint.value", { setpoint: x.p(r.humiditySetpoint) });
+        : x.t("status.setpoint_value", { setpoint: x.p(r.humiditySetpoint) });
     case "free_cooling":
       return join(
         r.freeCoolingTarget
-          ? x.t("status.cooling.target", { target: x.n(r.freeCoolingTarget.value, r.freeCoolingTarget.value % 1 ? 1 : 0) })
-          : x.t("status.cooling.text"),
-        r.rotor === 0 && x.t("status.cooling.rotor"),
+          ? x.t("status.cooling_target", { target: x.n(r.freeCoolingTarget.value, r.freeCoolingTarget.value % 1 ? 1 : 0) })
+          : x.t("status.cooling_text"),
+        r.rotor === 0 && x.t("status.cooling_rotor"),
       );
     case "deicing_exhaust_temperature":
     case "deicing_fan":
