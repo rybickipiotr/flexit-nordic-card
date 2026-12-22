@@ -388,14 +388,14 @@ function colours({ name, label }: { name: string; label: string }) {
     const [low, high] = [light(background), light(color)].sort((a, b) => a - b);
     return (high! + 0.05) / (low! + 0.05);
   };
-  const texts = [...row.querySelectorAll("span, b, small")].map((item) => getComputedStyle(item).color);
+  const texts = [...row.querySelectorAll(".row span, .row b, small")].map((item) => getComputedStyle(item).color);
   const labels = [...root.querySelectorAll(`svg [aria-label^="${label}"] .tone text`)].map((item) => getComputedStyle(item).fill);
   // The lightest thing behind a label is the inside of the cabinet.
   const inside = getComputedStyle(root.host).getPropertyValue("--fnc-inside");
   return {
-    bar: rgb(getComputedStyle(row.querySelector(".bar i")!).backgroundColor),
-    track: rgb(getComputedStyle(row.querySelector(".bar")!).backgroundColor),
-    outline: rgb(getComputedStyle(row.querySelector(".bar")!).boxShadow.match(/^\w+\([^)]*\)/)?.[0] ?? "transparent"),
+    bar: rgb(getComputedStyle(row.querySelector(".bar i, .scale .on")!).backgroundColor),
+    track: rgb(getComputedStyle(row.querySelector(".bar, .scale")!).backgroundColor),
+    outline: rgb(getComputedStyle(row.querySelector(".bar, .scale")!).boxShadow.match(/^\w+\([^)]*\)/)?.[0] ?? "transparent"),
     texts: texts.map(rgb),
     labels: labels.map(rgb),
     contrast: Math.min(...texts.map((color) => contrast(color, behind)), ...labels.map((color) => contrast(color, inside))),
@@ -418,12 +418,45 @@ for (const { key, name, label, values } of [
         const { bar, track, outline, texts, labels, contrast } = await page.evaluate(colours, { name, label });
         const where = `${theme}, ${value}`;
         // The bar of an overdue filter must look empty, so only its outline shows the colour.
-        assert.deepEqual([track, outline].map(hue), ["none", expected === "red" ? "red" : "none"], `${where}: ${track} | ${outline}`);
+        assert.deepEqual([track, outline].map(hue), ["none", key.includes("filter") && expected === "red" ? "red" : "none"], `${where}: ${track} | ${outline}`);
         assert.deepEqual([bar, ...texts].map(hue), Array(texts.length + 1).fill(expected), `${where}: ${[bar, ...texts].join(" | ")}`);
         assert.deepEqual(labels.map(hue), Array(2).fill(expected), `${where}: ${labels.join(" | ")}`);
         assert.ok(contrast >= 4.5, `${where}: contrast ${contrast.toFixed(1)}`);
         await card().screenshot({ path: `shots/${key}-${value}-${theme}.png` });
       }
+    }
+  });
+}
+
+for (const width of [320, 1200]) {
+  test(`the scale of the humidity is right at ${width} px`, async () => {
+    await show({ width });
+    for (const value of [0, 15, 30, 49, 55, 100]) {
+      await report({ set: { extract_air_humidity: String(value) } });
+      const { scale, marker, zone, limits, colours } = await card().locator(".scale").evaluate((root) => {
+        const box = (element: Element) => {
+          const { left, right, top, bottom, width } = element.getBoundingClientRect();
+          return { left, right, top, bottom, middle: left + width / 2 };
+        };
+        return {
+          scale: box(root),
+          marker: box(root.querySelector(".now")!),
+          zone: box(root.querySelector(".on")!),
+          limits: [...root.querySelectorAll("span")].map((item) => ({ text: item.textContent, ...box(item) })),
+          colours: [...root.querySelectorAll("i")].map((item) => getComputedStyle(item).backgroundColor),
+        };
+      });
+      const at = (percent: number) => scale.left + ((scale.right - scale.left) * percent) / 100;
+      const close = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) <= 1.5, `${value}%, ${what}: ${a} and ${b}`);
+      close(marker.middle, at(value), "marker");
+      assert.ok(marker.middle >= zone.left - 1.5 && marker.middle <= zone.right + 1.5, `${value}%: the marker is outside its range`);
+      assert.deepEqual(limits.map((limit) => limit.text), ["20", "30", "50", "60"]);
+      limits.forEach((limit, i) => {
+        close(limit.middle, at(Number(limit.text)), `limit ${limit.text}`);
+        if (i) assert.ok(limit.left > limits[i - 1]!.right + 3, `${limit.text} is too close to the limit before`);
+        assert.ok(limit.top >= marker.bottom, "the marker covers a number");
+      });
+      assert.equal(new Set(colours).size, 3);
     }
   });
 }

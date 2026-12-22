@@ -94,6 +94,37 @@ test("one limit of the humidity can be moved past the default of the next one", 
   assert.deepEqual(humidityTones([45, 46], { humidity_alert_above: 45 }), ["good", "alert"]);
 });
 
+const zones = (percent: number, config: CardConfig = {}) =>
+  humidityAt(percent, config).scale!.zones.map(({ tone, from, to, on }) => `${on ? "*" : ""}${tone} ${from}-${to}`);
+
+test("the scale of the humidity shows every range and marks the present one", () => {
+  assert.deepEqual(zones(49), ["alert 0-20", "warning 20-30", "*good 30-50", "warning 50-60", "alert 60-100"]);
+  const { limits, at } = humidityAt(49).scale!;
+  assert.deepEqual([limits, at], [[20, 30, 50, 60], 49]);
+});
+
+test("a limit belongs to the better range, as its colour does", () => {
+  const present = (percent: number) => zones(percent).filter((zone) => zone.startsWith("*"));
+  assert.deepEqual([20, 30, 50, 50.4, 60, 61].map((percent) => present(percent).join()), [
+    "*warning 20-30", "*good 30-50", "*good 30-50", "*good 30-50", "*warning 50-60", "*alert 60-100",
+  ]);
+  assert.equal(humidityAt(50.4).scale!.at, 50);
+});
+
+test("the scale follows the limits from the options and leaves out empty ranges", () => {
+  const config = { humidity_alert_below: 0, humidity_warning_below: 40, humidity_warning_above: 70, humidity_alert_above: 70 };
+  assert.deepEqual(zones(80, config), ["warning 0-40", "good 40-70", "*alert 70-100"]);
+  assert.deepEqual(humidityAt(80, config).scale!.limits, [40, 70]);
+});
+
+test("the number of a limit is left out where it would cover the one before", () => {
+  assert.deepEqual(humidityAt(49, { humidity_alert_below: 28 }).scale!.limits, [28, 50, 60]);
+});
+
+test("only the humidity has a scale", () => {
+  assert.equal(bars().filter!.scale, undefined);
+});
+
 test("the humidity needs no explanation", () => {
   assert.equal(bars().humidity!.note, undefined);
 });

@@ -304,6 +304,38 @@ export const styles = css`
     background: var(--fnc-track);
   }
   .bar i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--primary-text-color); }
+  /* Every range has its colour, the present one is the strongest. */
+  .scale { position: relative; height: 34px; margin-top: 4px; }
+  .scale i {
+    position: absolute;
+    top: 5px;
+    height: 8px;
+    box-sizing: border-box;
+    border-inline: 1px solid transparent;
+    background: var(--fnc-tone) padding-box;
+    opacity: 0.4;
+  }
+  .scale .on { opacity: 1; }
+  .scale i:first-of-type { border-start-start-radius: 4px; border-end-start-radius: 4px; }
+  .scale i:last-of-type { border-start-end-radius: 4px; border-end-end-radius: 4px; }
+  .scale .now {
+    position: absolute;
+    top: 0;
+    width: 4px;
+    height: 18px;
+    margin-inline-start: -2px;
+    border-radius: 2px;
+    background: var(--primary-text-color);
+    box-shadow: 0 0 0 2px var(--card-background-color);
+  }
+  .scale span {
+    position: absolute;
+    top: 20px;
+    transform: translateX(-50%);
+    font-size: 12px;
+    line-height: 14px;
+    color: var(--secondary-text-color);
+  }
   .indicator small { display: block; font-size: 13px; line-height: 1.4; color: var(--secondary-text-color); }
   .indicator:is(.good, .warning, .alert) .bar i { background: var(--fnc-tone); }
   /* The bar of an overdue filter is empty, so an outline shows the colour. */

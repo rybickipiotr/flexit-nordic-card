@@ -17,6 +17,14 @@ export interface Levels {
   filter?: Level;
 }
 
+/** All the ranges of a value, for a bar on which one can see how far the next range is. */
+export interface Scale {
+  zones: { tone: Tone; from: number; to: number; /** The value is in this one. */ on: boolean }[];
+  /** The limits that have a number. */
+  limits: number[];
+  at: number;
+}
+
 export interface Indicator {
   key: "humidity" | "filter" | "power";
   /** The entity behind the value; the power entity comes from the configuration. */
@@ -27,6 +35,8 @@ export interface Indicator {
   tone?: Tone;
   /** Length of the bar, 0-100. */
   percent?: number;
+  /** Instead of the bar. */
+  scale?: Scale;
   note?: string;
 }
 
@@ -69,6 +79,25 @@ function humidityTone(percent: number, config: CardConfig): Tone {
   return shown < warningBelow || shown > warningAbove ? "warning" : "good";
 }
 
+/** Two numbers that are closer than this would touch on a phone. */
+const LIMIT_GAP = 8;
+
+function humidityScale({ percent, tone }: Level, config: CardConfig): Scale {
+  const at = Math.round(percent);
+  const limits = humidityLimits(config).map((limit) => Math.min(100, Math.max(0, limit)));
+  const edges = [0, ...limits, 100];
+  const tones: Tone[] = ["alert", "warning", "good", "warning", "alert"];
+  const zones = tones
+    .map((zone, i) => ({ tone: zone, from: edges[i]!, to: edges[i + 1]! }))
+    .filter(({ from, to }) => from < to)
+    .map((zone) => ({ ...zone, on: zone.tone === tone && zone.from <= at && at <= zone.to }));
+  const numbers: number[] = [];
+  for (const { from } of zones.slice(1)) {
+    if (from - (numbers.at(-1) ?? -LIMIT_GAP) >= LIMIT_GAP) numbers.push(from);
+  }
+  return { zones, limits: numbers, at };
+}
+
 export function levels({ humidity, filterHours }: Reading, config: CardConfig): Levels {
   const period = filterPeriod(config);
   const left = filterHours === undefined ? undefined : period - filterHours;
@@ -85,7 +114,14 @@ export function indicators(r: Reading, config: CardConfig, x: Texts): Indicator[
   const list: Indicator[] = [];
   const { humidity, filter } = levels(r, config);
   if (humidity) {
-    list.push({ key: "humidity", entity: "humidity", name: x.t("indicator.humidity"), value: x.p(humidity.percent), ...humidity });
+    list.push({
+      key: "humidity",
+      entity: "humidity",
+      name: x.t("indicator.humidity"),
+      value: x.p(humidity.percent),
+      ...humidity,
+      scale: humidityScale(humidity, config),
+    });
   }
   if (filter) {
     const period = filterPeriod(config);

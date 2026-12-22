@@ -4,7 +4,7 @@ import { drawing } from "./draw/index.ts";
 import { CONFIRM_MS, Drafts } from "./drafts.ts";
 import { findEntities, pickDevice, type EntityMap, type Key } from "./entities.ts";
 import { texts, type TextKey, type Texts } from "./localize.ts";
-import { filterLimits, humidityLimits, indicators, levels, type Indicator } from "./indicators.ts";
+import { filterLimits, humidityLimits, indicators, levels, type Indicator, type Scale } from "./indicators.ts";
 import { resolveUnit } from "./model.ts";
 import { activeMode, availableModes, commands, failure } from "./modes.ts";
 import { read, type Reading } from "./reading.ts";
@@ -236,13 +236,23 @@ class FlexitNordicCard extends LitElement {
       ${list.map(
         (item) => html`<div class="indicator ${item.tone ?? ""}">
           <button class="row" @click=${() => this.openDetails(entity(item))}><span>${item.name}</span><b>${item.value}</b></button>
-          ${item.percent === undefined
-            ? nothing
-            : html`<div class="bar"><i style="width:${item.percent}%"></i></div>`}
+          ${item.scale
+            ? this.renderScale(item.scale)
+            : item.percent === undefined
+              ? nothing
+              : html`<div class="bar"><i style="width:${item.percent}%"></i></div>`}
           ${item.note ? html`<small>${item.note}</small>` : nothing}
         </div>`,
       )}
     </section>`;
+  }
+
+  private renderScale({ zones, limits, at }: Scale) {
+    return html`<div class="scale" aria-hidden="true">
+      ${zones.map(({ tone, from, to, on }) => html`<i class="${tone} ${on ? "on" : ""}" style="left:${from}%;width:${to - from}%"></i>`)}
+      <div class="now" style="left:${at}%"></div>
+      ${limits.map((limit) => html`<span style="left:${limit}%">${limit}</span>`)}
+    </div>`;
   }
 
   private renderSettings(groups: Group[], x: Texts) {
