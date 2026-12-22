@@ -223,9 +223,13 @@ test("read_only hides the controls and hide removes a section", async () => {
 function filterColours() {
   const root = document.querySelector("flexit-nordic-card")!.shadowRoot!;
   const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+  // Some colours are half transparent, so each one is painted over the card.
+  const behind = getComputedStyle(root.querySelector("ha-card")!).backgroundColor;
   const rgb = (color: string) => {
-    context.fillStyle = color;
-    context.fillRect(0, 0, 1, 1);
+    for (const layer of [behind, color]) {
+      context.fillStyle = layer;
+      context.fillRect(0, 0, 1, 1);
+    }
     return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3);
   };
   const light = (color: string) => {
@@ -233,10 +237,11 @@ function filterColours() {
     return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
   };
   const row = [...root.querySelectorAll(".indicator")].find((item) => /Filt/.test(item.querySelector("span")!.textContent!))!;
-  const card = light(getComputedStyle(root.querySelector("ha-card")!).backgroundColor);
+  const card = light(behind);
   const texts = ["span", "b", "small"].map((name) => getComputedStyle(row.querySelector(name)!).color);
   return {
     bar: rgb(getComputedStyle(row.querySelector(".bar i")!).backgroundColor),
+    track: rgb(getComputedStyle(row.querySelector(".bar")!).backgroundColor),
     texts: texts.map(rgb),
     contrast: Math.min(...texts.map((color) => {
       const [low, high] = [card, light(color)].sort((a, b) => a - b);
@@ -252,7 +257,9 @@ test("the whole filter indicator is green, yellow or red, and readable in both t
     for (const [hours, expected] of [["6032", "green"], ["8160", "yellow"], ["9000", "red"]] as const) {
       await show({ theme });
       await report({ set: { air_filter_operating_time: hours } });
-      const { bar, texts, contrast } = await page.evaluate(filterColours);
+      const { bar, track, texts, contrast } = await page.evaluate(filterColours);
+      // The bar of an overdue filter is empty, so its track has to show the colour.
+      if (expected === "red") assert.equal(hue(track), "red", `${theme}: track ${track}`);
       assert.deepEqual([bar, ...texts].map(hue), Array(4).fill(expected), `${theme}, ${hours} h: ${[bar, ...texts].join(" | ")}`);
       assert.ok(contrast >= 4.5, `${theme}, ${hours} h: contrast ${contrast.toFixed(1)}`);
       await card().locator(".indicators").screenshot({ path: `shots/filter-${expected}-${theme}.png` });

@@ -238,6 +238,8 @@ export const styles = css`
   .indicator.warning { --fnc-tone: var(--amber-color, #ffc107); }
   .indicator.alert { --fnc-tone: var(--red-color, #f44336); }
   .indicator:is(.good, .warning, .alert) .bar i { background: var(--fnc-tone); }
+  /* The bar of an overdue filter is empty, so the track shows the colour. */
+  .indicator.alert .bar { background: color-mix(in srgb, var(--fnc-tone) 55%, transparent); }
   /* Mixed with the colour of the text, so that it can be read in a light and in a dark theme. */
   .indicator:is(.good, .warning, .alert) :is(.row, small) {
     color: color-mix(in srgb, var(--fnc-tone) 50%, var(--primary-text-color));

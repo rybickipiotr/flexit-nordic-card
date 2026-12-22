@@ -42,6 +42,7 @@ export interface CardConfig {
   orientation?: "auto" | Side;
   /** Entity ids by the card's own keys, see KEYS in entities.ts. */
   entities?: Record<string, string>;
+  /** Power of the whole unit, from a meter outside the integration; nothing is shown without it. */
   power_entity?: string;
   filter_months?: number;
   /** The filter is green while more days than this are left, 30 by default. */

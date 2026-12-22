@@ -71,17 +71,17 @@ export function indicators(r: Reading, config: CardConfig, x: Texts): Indicator[
     const months = filterMonths(config);
     const period = months * HOURS_PER_MONTH;
     const left = period - r.filterHours;
-    const percent = (left / period) * 100;
+    // Like a battery: a new filter has 100%, a used one 0%.
+    const percent = Math.max(0, (left / period) * 100);
     list.push({
       key: "filter",
       entity: "filterHours",
       name: x.t("filter"),
       // Not the whole days, because the last one that has begun still counts.
       tone: filterTone(left / 24, config),
-      value: left < 0 ? x.t("filter.overdue") : x.p(percent),
-      // An empty bar would have no colour just when the filter is overdue.
-      percent: left < 0 ? 100 : percent,
-      note: x.t("filter.used", { used: duration(r.filterHours, x), period: duration(period, x) }),
+      value: x.p(percent),
+      percent,
+      note: x.t(left < 0 ? "filter.used.overdue" : "filter.used", { used: duration(r.filterHours, x), period: duration(period, x) }),
     });
   }
   if (r.powerW !== undefined) list.push({ key: "power", name: x.t("power"), value: x.watts(r.powerW) });

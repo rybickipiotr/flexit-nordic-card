@@ -52,6 +52,7 @@ const en = {
   "filter.change": "change",
   "filter.hours": "{hours} h",
   "filter.used": "In use for {used} of {period}",
+  "filter.used.overdue": "Overdue: in use for {used} of {period}",
   "power": "Power consumption",
 
   "air.supply": "Supply",
@@ -142,6 +143,7 @@ const pl: Record<TextKey, string> = {
   "filter.change": "wymień",
   "filter.hours": "{hours} godz.",
   "filter.used": "Używany {used} z {period}",
+  "filter.used.overdue": "Po terminie: używany {used} z {period}",
   "power": "Pobór prądu",
 
   "air.supply": "Nawiewane",

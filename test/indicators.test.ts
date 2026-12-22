@@ -45,11 +45,16 @@ test("the filter period is an option", () => {
   assert.match(filter!.note!, /z 274 dni 12 godz\.$/);
 });
 
-test("an overdue filter says so and fills the bar, because an empty one would show no colour", () => {
+test("a new filter is full and a used one empty, like a battery", () => {
+  assert.deepEqual([0, 4392, 8784].map((hours) => filterAfter(hours).value), ["100%", "50%", "0%"]);
+  assert.deepEqual([0, 4392, 8784].map((hours) => filterAfter(hours).percent), [100, 50, 0]);
+});
+
+test("an overdue filter stays empty and says that it is overdue", () => {
   const filter = filterAfter(9000);
-  assert.equal(filter.value, "po terminie");
-  assert.equal(filter.percent, 100);
-  assert.equal(filter.note, "Używany 375 dni z 366 dni");
+  assert.equal(filter.value, "0%");
+  assert.equal(filter.percent, 0);
+  assert.equal(filter.note, "Po terminie: używany 375 dni z 366 dni");
 });
 
 test("the filter is green above 30 days, yellow until the end and red after it", () => {
@@ -112,7 +117,9 @@ test("the efficiency threshold of 3 K does not depend on the unit", () => {
 });
 
 test("shows the power only when its entity is configured", () => {
-  assert.equal(bars().power, undefined);
+  for (const config of [{}, { power_entity: "" }, { power_entity: null }]) {
+    assert.equal(bars({}, config as CardConfig).power, undefined);
+  }
   assert.equal(bars({}, { power_entity: "sensor.plug" }).power!.value, "43 W");
 });
 
