@@ -46,6 +46,40 @@
     "filter": "Filter",
     "power": "Power consumption"
   },
+  "settings": {
+    "name": "Settings",
+    "temperature": "Temperature",
+    "fans": "Fans",
+    "fireplace": "Fireplace",
+    "humidity": "Humidity",
+    "slope": "Rapid humidity rise",
+    "cooling": "Free cooling",
+    "heater": "Heater",
+    "other": "Other",
+    "less": "Less: {name}",
+    "more": "More: {name}"
+  },
+  "setting": {
+    "temperature": "Setpoint",
+    "temperature_mode": "Setpoint – {mode}",
+    "fireplace_time": "Duration",
+    "humidity_control": "Dehumidify above the setpoint",
+    "humidity_home": "Setpoint – Home",
+    "humidity_away": "Setpoint – Away",
+    "humidity_high": "Setpoint – High",
+    "off_delay": "Switch-off delay",
+    "max_time": "Longest time",
+    "slope_control": "Dehumidify by",
+    "slope_on": "Switch-on point",
+    "slope_off": "Switch-off point",
+    "on_delay": "Switch-on delay",
+    "cooling_enabled": "Enabled",
+    "heater_enabled": "Enabled",
+    "cooling_extract": "Extract air temperature",
+    "cooling_outside": "Lowest outdoor temperature",
+    "cooling_start": "Temperature difference – start",
+    "cooling_stop": "Temperature difference – stop"
+  },
   "filter": {
     "supply": "Supply air filter",
     "extract": "Extract air filter",
@@ -82,6 +116,8 @@
     "missing": "There is no device {id}. Check the device_id option.",
     "mode": "The mode was not changed: {reason}",
     "connection": "no answer from Home Assistant",
-    "timeout": "The unit did not confirm the change of the mode."
+    "timeout": "The unit did not confirm the change of the mode.",
+    "setting": "Could not change \"{name}\": {reason}",
+    "setting_timeout": "The unit did not confirm the change of \"{name}\"."
   }
 }

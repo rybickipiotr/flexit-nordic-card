@@ -52,16 +52,20 @@ export function pickDevice(hass: Hass, config: Pick<CardConfig, "device_id">): D
   return devices[0] ? { device: devices[0] } : { error: "none" };
 }
 
-export function findEntities(hass: Hass, deviceId: string, overrides: CardConfig["entities"] = {}): EntityMap {
+/** The entity ids of the unit by domain and translation key; the climate entity by its domain only. */
+export function deviceEntities(hass: Hass, deviceId: string): Map<string, string> {
   const found = new Map<string, string>();
-  let climate: string | undefined;
-  for (const entity of Object.values(hass.entities)) {
-    if (entity.platform !== PLATFORM || entity.device_id !== deviceId) continue;
-    const domain = entity.entity_id.split(".", 1)[0];
-    if (domain === "climate") climate = entity.entity_id;
-    else found.set(`${domain}.${entity.translation_key}`, entity.entity_id);
+  for (const { platform, device_id, entity_id, translation_key } of Object.values(hass.entities)) {
+    if (platform !== PLATFORM || device_id !== deviceId) continue;
+    const domain = entity_id.split(".", 1)[0]!;
+    found.set(domain === "climate" ? domain : `${domain}.${translation_key ?? entity_id}`, entity_id);
   }
+  return found;
+}
 
+export function findEntities(hass: Hass, deviceId: string, overrides: CardConfig["entities"] = {}): EntityMap {
+  const found = deviceEntities(hass, deviceId);
+  const climate = found.get("climate");
   const map: EntityMap = climate ? { climate } : {};
   for (const [key, [domain, translationKey]] of Object.entries(KEYS)) {
     const entityId = found.get(`${domain}.${translationKey}`);

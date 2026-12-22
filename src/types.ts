@@ -26,7 +26,8 @@ export interface Hass {
   entities: Record<string, EntityEntry>;
   devices: Record<string, DeviceEntry>;
   locale: { language: string; number_format?: string };
-  formatEntityState(state: EntityState): string;
+  config?: { unit_system: { temperature: string } };
+  formatEntityState(entity: EntityState, state?: string): string;
   callService(domain: string, service: string, data: Record<string, unknown>): Promise<unknown>;
 }
 
@@ -57,6 +58,9 @@ export interface CardConfig {
   humidity_warning_above?: number;
   /** The humidity is red above this percentage, 60 by default. */
   humidity_alert_above?: number;
+  /** False removes the settings of the unit together with their button. */
+  show_settings?: boolean;
+  /** Hides everything that changes the unit: the modes and the settings. */
   read_only?: boolean;
   hide?: Section[];
 }

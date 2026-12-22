@@ -46,6 +46,40 @@
     "filter": "Filtr",
     "power": "Pobór prądu"
   },
+  "settings": {
+    "name": "Ustawienia",
+    "temperature": "Temperatura",
+    "fans": "Wentylatory",
+    "fireplace": "Kominek",
+    "humidity": "Wilgotność",
+    "slope": "Szybki wzrost wilgotności",
+    "cooling": "Free cooling",
+    "heater": "Nagrzewnica",
+    "other": "Inne",
+    "less": "Mniej: {name}",
+    "more": "Więcej: {name}"
+  },
+  "setting": {
+    "temperature": "Zadana",
+    "temperature_mode": "Zadana – {mode}",
+    "fireplace_time": "Czas trybu",
+    "humidity_control": "Osuszanie powyżej zadanej",
+    "humidity_home": "Zadana – Dom",
+    "humidity_away": "Zadana – Poza domem",
+    "humidity_high": "Zadana – Wysoki",
+    "off_delay": "Opóźnienie wyłączenia",
+    "max_time": "Najdłuższy czas",
+    "slope_control": "Osuszanie według",
+    "slope_on": "Próg włączenia",
+    "slope_off": "Próg wyłączenia",
+    "on_delay": "Opóźnienie włączenia",
+    "cooling_enabled": "Włączony",
+    "heater_enabled": "Włączona",
+    "cooling_extract": "Temperatura wywiewu",
+    "cooling_outside": "Najniższa temperatura na zewnątrz",
+    "cooling_start": "Różnica temperatur – start",
+    "cooling_stop": "Różnica temperatur – stop"
+  },
   "filter": {
     "supply": "Filtr nawiewu",
     "extract": "Filtr wywiewu",
@@ -82,6 +116,8 @@
     "missing": "Nie ma urządzenia {id}. Sprawdź opcję device_id.",
     "mode": "Nie udało się zmienić trybu: {reason}",
     "connection": "Home Assistant nie odpowiada",
-    "timeout": "Centrala nie potwierdziła zmiany trybu."
+    "timeout": "Centrala nie potwierdziła zmiany trybu.",
+    "setting": "Nie udało się zmienić „{name}”: {reason}",
+    "setting_timeout": "Centrala nie potwierdziła zmiany „{name}”."
   }
 }

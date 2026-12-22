@@ -94,7 +94,7 @@ const api = {
       entity_id: "sensor.plug", state: "43.1", attributes: { unit_of_measurement: "W" },
     };
     hass.callService = async (domain, service, data) => {
-      calls.push([domain, service, data.preset_mode ?? data.hvac_mode ?? ""].join(" ").trim());
+      calls.push([domain, service, data.preset_mode ?? data.hvac_mode ?? data.temperature ?? data.value ?? data.option ?? ""].join(" ").trim());
       if (calls.length === api.failAt) throw new Error("no answer");
     };
     api.hass = hass;

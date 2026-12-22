@@ -1,19 +1,21 @@
 import { html, LitElement, nothing, svg, type PropertyValues } from "lit";
+import { live } from "lit/directives/live.js";
 import { drawing } from "./draw/index.ts";
+import { CONFIRM_MS, Drafts } from "./drafts.ts";
 import { findEntities, pickDevice, type EntityMap, type Key } from "./entities.ts";
 import { texts, type TextKey, type Texts } from "./localize.ts";
 import { filterLimits, humidityLimits, indicators, levels, type Indicator } from "./indicators.ts";
 import { resolveUnit } from "./model.ts";
 import { activeMode, availableModes, commands, failure } from "./modes.ts";
 import { read, type Reading } from "./reading.ts";
+import { fit, saveCall, settings, type FanRow, type Group, type NumberControl, type Setting, type Value } from "./settings.ts";
 import { headline } from "./status.ts";
 import { styles } from "./styles.ts";
 import type { CardConfig, DeviceEntry, Hass, Mode, Section } from "./types.ts";
 
 const NAME = "flexit-nordic-card";
+const MORE_ICON = "M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z";
 const ALERT_ICON = "M13 14H11V9H13M13 18H11V16H13M1 21H23L12 2L1 21Z";
-/** The integration polls the unit every minute; two missed polls mean that the change did not work. */
-const CONFIRM_MS = 130_000;
 /** A question that nobody answers must not wait for a stray tap. */
 const QUESTION_MS = 30_000;
 /** The effect of the commands before a failed one arrives after the error. */
@@ -28,6 +30,8 @@ class FlexitNordicCard extends LitElement {
     busy: { state: true },
     confirmOff: { state: true },
     message: { state: true },
+    open: { state: true },
+    settingMessage: { state: true },
   };
 
   declare hass?: Hass;
@@ -38,6 +42,9 @@ class FlexitNordicCard extends LitElement {
   declare busy: boolean;
   declare confirmOff: boolean;
   declare message?: string;
+  /** The settings are unfolded. */
+  declare open: boolean;
+  declare settingMessage?: string;
 
   private watched: string[] = [];
   private timer?: ReturnType<typeof setTimeout>;
@@ -46,16 +53,34 @@ class FlexitNordicCard extends LitElement {
   private mode?: Mode;
   private failedAt = 0;
   private observer?: IntersectionObserver;
+  private readonly drafts = new Drafts({
+    find: (id) => this.groups().flatMap((group) => group.settings).find((setting) => setting.id === id),
+    save: (setting, value) => {
+      const { domain, service, data } = saveCall(setting, value);
+      return this.hass!.callService(domain, service, data);
+    },
+    changed: () => this.requestUpdate(),
+    failed: (name, error) => {
+      const x = texts(this.hass!.locale.language);
+      this.settingMessage = error
+        ? x.t("error.setting", { name, reason: failure(error) ?? x.t("error.connection") })
+        : x.t("error.setting_timeout", { name });
+    },
+  });
 
   constructor() {
     super();
     this.busy = false;
     this.confirmOff = false;
+    this.open = false;
   }
 
   setConfig(config: CardConfig): void {
     if (config.orientation && !["auto", "left", "right"].includes(config.orientation)) {
       throw new Error("orientation must be auto, left or right");
+    }
+    if (config.show_settings !== undefined && typeof config.show_settings !== "boolean") {
+      throw new Error("show_settings must be true or false");
     }
     const { warning, alert } = filterLimits(config);
     if (!Number.isFinite(warning) || !Number.isFinite(alert) || warning < alert) {
@@ -119,7 +144,12 @@ class FlexitNordicCard extends LitElement {
     }
 
     const map = findEntities(hass, device.id, config.entities);
-    this.watched = [...Object.values(map), ...(config.power_entity ? [config.power_entity] : [])];
+    const groups = config.read_only || config.show_settings === false ? [] : this.groups();
+    this.watched = [
+      ...Object.values(map),
+      ...groups.flatMap((group) => group.settings.map((setting) => setting.entity)),
+      ...(config.power_entity ? [config.power_entity] : []),
+    ];
     const r = read(hass, map, config);
     const shown = (section: Section) => !config.hide?.includes(section);
     const side = [
@@ -132,6 +162,7 @@ class FlexitNordicCard extends LitElement {
       <div class="content ${shown("drawing") && side.length ? "both" : ""}">
         ${shown("drawing") ? this.renderDrawing(r, map, device, x) : nothing}
         ${side.length ? html`<div class="side">${side}</div>` : nothing}
+        ${groups.length ? this.renderSettings(groups, x) : nothing}
       </div>
     </ha-card>`;
   }
@@ -214,6 +245,102 @@ class FlexitNordicCard extends LitElement {
     </section>`;
   }
 
+  private renderSettings(groups: Group[], x: Texts) {
+    return html`<section class="settings">
+      <button class="toggle" aria-expanded=${this.open} @click=${() => (this.open = !this.open)}>
+        ${x.t("settings.name")}
+        <svg viewBox="0 0 24 24" aria-hidden="true">${svg`<path d=${MORE_ICON}></path>`}</svg>
+      </button>
+      ${this.settingMessage ? html`<p class="notice" role="alert">${this.settingMessage}</p>` : nothing}
+      ${this.open
+        ? html`<div class="groups">
+            ${groups.map(
+              (group) => html`<fieldset>
+                <legend>${group.name}</legend>
+                ${group.rows ? this.renderFans(group.rows, x) : group.settings.map((setting) => this.renderSetting(setting, x))}
+              </fieldset>`,
+            )}
+          </div>`
+        : nothing}
+    </section>`;
+  }
+
+  private renderFans(rows: FanRow[], x: Texts) {
+    const cell = (setting: Setting | undefined) => html`<div>${setting ? this.renderControl(setting, x) : nothing}</div>`;
+    return html`<div class="fans">
+      <span></span><span class="head">${x.t("air.supply")}</span><span class="head">${x.t("air.extract")}</span>
+      ${rows.map((row) => html`<span class="mode">${row.name}</span>${cell(row.supply)}${cell(row.extract)}`)}
+    </div>`;
+  }
+
+  private renderSetting(setting: Setting, x: Texts) {
+    return html`<div class="setting ${setting.control.kind === "select" ? "wide" : ""}"><span>${setting.name}</span>${this.renderControl(setting, x)}</div>`;
+  }
+
+  private renderControl(setting: Setting, x: Texts) {
+    const { control, label } = setting;
+    const waiting = this.drafts.waiting(setting.id) ? "waiting" : "";
+    const value = this.drafts.value(setting);
+    switch (control.kind) {
+      case "switch":
+        return html`<button
+          class="switch ${waiting}" role="switch" aria-label=${label} aria-checked=${value as boolean}
+          @click=${() => this.save(setting, !value, 0)}
+        ><i></i></button>`;
+      case "select":
+        return html`<select
+          class=${waiting} aria-label=${label}
+          @change=${(event: Event) => this.save(setting, (event.target as HTMLSelectElement).value, 0)}
+        >
+          ${control.options.map(([option, text]) => html`<option value=${option} .selected=${live(option === value)}>${text}</option>`)}
+        </select>`;
+      case "number":
+        return this.renderNumber(setting, control, value as number, waiting, x);
+    }
+  }
+
+  private renderNumber(setting: Setting, control: NumberControl, value: number, waiting: string, x: Texts) {
+    const { min, max, step, decimals, unit } = control;
+    const name = setting.label;
+    const move = (steps: number) => this.save(setting, fit(control, value + steps * step));
+    const type = (event: Event) => {
+      const input = event.target as HTMLInputElement;
+      const typed = input.valueAsNumber;
+      const next = Number.isNaN(typed) ? value : fit(control, typed);
+      // The same value again does not render, so what was typed has to go here.
+      input.value = next.toFixed(decimals);
+      // Leaving the view also ends the typing, but maybe in the middle of a number. The field is gone a moment later.
+      queueMicrotask(() => {
+        if (input.isConnected) this.save(setting, next);
+      });
+    };
+    return html`<div class="number ${waiting}">
+      <button aria-label=${x.t("settings.less", { name })} ?disabled=${value <= min} @click=${() => move(-1)}>−</button>
+      <label>
+        <input
+          type="number" inputmode=${min < 0 ? "text" : decimals ? "decimal" : "numeric"} aria-label=${name}
+          style="width: ${Math.max(4, min.toFixed(decimals).length, max.toFixed(decimals).length)}ch"
+          min=${min} max=${max} step=${step} .value=${value.toFixed(decimals)} @change=${type}
+        />
+        ${unit ? html`<span>${unit}</span>` : nothing}
+      </label>
+      <button aria-label=${x.t("settings.more", { name })} ?disabled=${value >= max} @click=${() => move(1)}>+</button>
+    </div>`;
+  }
+
+  private save(setting: Setting, value: Value, delay?: number): void {
+    this.settingMessage = undefined;
+    this.drafts.set(setting, value, delay);
+  }
+
+  private groups(): Group[] {
+    const { hass, config } = this;
+    const device = hass && config && pickDevice(hass, config).device;
+    if (!device) return [];
+    const r = read(hass, findEntities(hass, device.id, config.entities), config);
+    return settings(hass, device.id, r, texts(hass.locale.language));
+  }
+
   private choose(mode: Mode, r: Reading, map: EntityMap, x: Texts): void {
     clearTimeout(this.questionTimer);
     this.confirmOff = mode === "off" && !r.off;
@@ -243,6 +370,7 @@ class FlexitNordicCard extends LitElement {
 
   protected override willUpdate(): void {
     if (!this.hass || !this.config) return;
+    this.drafts.settle();
     const { device } = pickDevice(this.hass, this.config);
     if (!device) return;
     const map = findEntities(this.hass, device.id, this.config.entities);

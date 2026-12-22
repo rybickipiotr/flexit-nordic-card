@@ -73,8 +73,8 @@ function layoutProblems(): string[] {
     if (box.width && (box.left < frame.left - 1 || box.right > frame.right + 1)) {
       problems.push(`<${element.localName} class="${element.className}"> sticks out of the card`);
     }
-    if (element.localName === "button" && element.scrollWidth > element.clientWidth + 1) {
-      problems.push(`the text of button "${element.textContent!.trim()}" is cut`);
+    if ((["button", "input", "legend"].includes(element.localName) || element.matches(".fans > span")) && element.scrollWidth > element.clientWidth + 1) {
+      problems.push(`the text of ${element.localName} "${element.ariaLabel ?? element.textContent!.trim()}" is cut`);
     }
   }
   const text = root.querySelector("ha-card")!.textContent!;
@@ -95,6 +95,24 @@ for (const width of [320, 420, 1200]) {
       assert.deepEqual(problems, []);
     });
   }
+}
+
+for (const width of [320, 420, 760, 1200]) {
+  test(`nothing overlaps in the settings at ${width} px`, async () => {
+    const problems: string[] = [];
+    for (const [language, name, theme] of [["pl", "Ustawienia", "dark"], ["en", "Settings", "light"]] as const) {
+      // The longest values that the unit accepts.
+      await show({ width, language, theme });
+      await report({ language, set: { dehumidification_slope_switch_off: "-10.0", dehumidification_slope_on_delay: "3600" } });
+      await button(name).click();
+      problems.push(...(await page.evaluate(layoutProblems)).map((problem) => `${language}: ${problem}`));
+      const small = await card().locator(".settings").locator("button, select").evaluateAll((list) =>
+        list.filter((item) => item.getBoundingClientRect().height < 32 || item.getBoundingClientRect().width < 40).map((item) => item.ariaLabel));
+      assert.deepEqual(small, [], "too small to tap");
+      await card().screenshot({ path: `shots/settings-${width}-${language}.png` });
+    }
+    assert.deepEqual(problems, []);
+  });
 }
 
 test("takes screenshots", async () => {
@@ -224,9 +242,128 @@ test("read_only hides the controls and hide removes a section", async () => {
   await show({ read_only: true });
   assert.equal(await button(/^Dom/).count(), 0);
   await show({ hide: ["drawing", "indicators"] });
-  assert.equal(await card().locator("svg").count(), 0);
+  assert.equal(await card().getByRole("region", { name: "Przekrój centrali wentylacyjnej" }).count(), 0);
   assert.doesNotMatch(await text(), /Wilgotność wywiewu/);
   assert.equal(await button(/^Dom/).count(), 1);
+});
+
+const open = async (options: Show = {}) => {
+  await show(options);
+  await button("Ustawienia").click();
+};
+const field = (name: string) => card().getByRole("spinbutton", { name, exact: true });
+const FAN = "Wentylatory: Dom, Nawiew";
+const fan = (home_supply_fan_setpoint: string) => report({ set: { home_supply_fan_setpoint } });
+
+test("the settings are folded until they are wanted", async () => {
+  await show();
+  assert.equal(await field(FAN).count(), 0);
+  await button("Ustawienia").click();
+  assert.equal(await button("Ustawienia").getAttribute("aria-expanded"), "true");
+  assert.equal(await card().getByRole("spinbutton").count(), 24);
+  assert.equal(await card().getByRole("switch").count(), 3);
+  assert.equal(await card().getByRole("combobox").count(), 1);
+  await button("Ustawienia").click();
+  assert.equal(await field(FAN).count(), 0);
+});
+
+test("show_settings and read_only remove the settings with their button", async () => {
+  for (const options of [{ show_settings: false }, { read_only: true }, { scene: "offline" }]) {
+    await show(options);
+    assert.equal(await button("Ustawienia").count(), 0);
+  }
+  await show({ show_settings: true });
+  assert.equal(await button("Ustawienia").count(), 1);
+  const refused = await show({ show_settings: "false" } as unknown as Show).then(() => "accepted", (error: Error) => error.message);
+  assert.match(refused, /show_settings must be true or false/);
+});
+
+test("three taps are one change, and the value stays until the unit reports it", async () => {
+  await open();
+  for (let i = 0; i < 3; i++) await button(`Więcej: ${FAN}`).click();
+  assert.equal(await field(FAN).inputValue(), "73");
+  assert.deepEqual(await calls(), []);
+  await page.clock.fastForward(1_100);
+  assert.deepEqual(await calls(), ["number set_value 73"]);
+  await fan("70");
+  assert.equal(await field(FAN).inputValue(), "73");
+  await fan("73");
+  assert.equal(await card().locator(".waiting").count(), 0);
+  await fan("71");
+  assert.equal(await field(FAN).inputValue(), "71");
+});
+
+test("a typed value is kept within the range of the unit", async () => {
+  await open();
+  await field(FAN).fill("250");
+  await field(FAN).press("Enter");
+  assert.equal(await field(FAN).inputValue(), "100");
+  assert.ok(await button(`Więcej: ${FAN}`).isDisabled());
+  await page.clock.fastForward(1_100);
+  assert.deepEqual(await calls(), ["number set_value 100"]);
+});
+
+test("an empty field returns to the real value and nothing is sent", async () => {
+  await open();
+  await field(FAN).fill("");
+  await field(FAN).press("Enter");
+  assert.equal(await field(FAN).inputValue(), "70");
+  await page.clock.fastForward(1_100);
+  assert.deepEqual(await calls(), []);
+});
+
+test("what is being typed is not lost when Home Assistant reports something", async () => {
+  await open();
+  await field(FAN).fill("8");
+  await report({ set: { extract_air_humidity: "51" } });
+  assert.equal(await field(FAN).inputValue(), "8");
+});
+
+test("a switch, a list and the temperature are saved", async () => {
+  await open();
+  await card().getByRole("switch", { name: "Free cooling: Włączony" }).click();
+  await page.clock.fastForward(10);
+  await card().getByRole("combobox").selectOption("room_max");
+  await page.clock.fastForward(10);
+  await button("Mniej: Temperatura: Zadana – Poza domem").click();
+  await page.clock.fastForward(1_100);
+  assert.deepEqual(await calls(), ["switch turn_off", "select select_option room_max", "climate set_temperature 21.5"]);
+});
+
+test("a setting that could not be changed says so and returns to the real value", async () => {
+  await open();
+  await page.evaluate(() => { preview.failAt = 1; });
+  await card().getByRole("combobox").selectOption("disabled");
+  await page.clock.fastForward(10);
+  await card().getByRole("alert").waitFor();
+  await page.evaluate(() => { preview.failAt = 0; });
+  assert.match(await card().getByRole("alert").innerText(), /„Szybki wzrost wilgotności: Osuszanie według”: no answer/);
+  assert.equal(await card().getByRole("combobox").inputValue(), "extract_air");
+
+  await button(`Mniej: ${FAN}`).click();
+  assert.equal(await card().getByRole("alert").count(), 0);
+  await page.clock.fastForward(1_100);
+  await page.clock.fastForward(131_000);
+  assert.match(await card().getByRole("alert").innerText(), /nie potwierdziła zmiany „Wentylatory: Dom, Nawiew”/);
+  assert.equal(await field(FAN).inputValue(), "70");
+});
+
+test("a change is sent also when the user leaves the view at once", async () => {
+  await open();
+  await button(`Więcej: ${FAN}`).click();
+  await page.evaluate(() => document.querySelector("flexit-nordic-card")!.remove());
+  await page.clock.fastForward(1_100);
+  assert.deepEqual(await calls(), ["number set_value 71"]);
+});
+
+test("a value that is still being typed when the user leaves the view is not sent", async () => {
+  await open();
+  await field(FAN).click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("8");
+  await page.evaluate(() => document.querySelector("flexit-nordic-card")!.remove());
+  await page.clock.fastForward(1_100);
+  assert.deepEqual(await calls(), []);
 });
 
 /** Runs in the page: the colours of an indicator and of its labels on the drawing, and their contrast with what is behind them. */
