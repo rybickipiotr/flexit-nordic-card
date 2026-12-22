@@ -33,18 +33,8 @@
   },
   "indicator": {
     "humidity": "Extract air humidity",
-    "efficiency": "Efficiency reported by the unit",
     "filter": "Filter",
-    "power": "Power consumption",
-    "details": "Details"
-  },
-  "efficiency": {
-    "rotor_slow": "The rotor slows down when the supply air has reached the set temperature",
-    "rotor_still": "The rotor stands still",
-    "fans_still": "The fans stand still",
-    "heater": "The heater distorts the result",
-    "warm": "It is almost as warm outside as inside, or warmer",
-    "supply": "On the supply side: {value}"
+    "power": "Power consumption"
   },
   "filter": {
     "supply": "Supply air filter",

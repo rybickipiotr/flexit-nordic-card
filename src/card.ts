@@ -213,7 +213,6 @@ class FlexitNordicCard extends LitElement {
             ? nothing
             : html`<div class="bar"><i style="width:${item.percent}%"></i></div>`}
           ${item.note ? html`<small>${item.note}</small>` : nothing}
-          ${item.detail ? html`<details><summary>${x.t("indicator.details")}</summary>${item.detail}</details>` : nothing}
         </div>`,
       )}
     </section>`;

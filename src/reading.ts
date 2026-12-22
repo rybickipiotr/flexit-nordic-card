@@ -32,7 +32,6 @@ export interface Reading {
   /** Both fans stand, so the sensors measure still air in the ducts. */
   still: boolean;
   rotor?: number;
-  efficiency?: number;
   heaterW?: number;
   humidity?: number;
   humiditySetpoint?: number;
@@ -95,7 +94,6 @@ export function read(hass: Hass, map: EntityMap, config: Pick<CardConfig, "power
     exhaustFan,
     still: supplyFan.percent === 0 && exhaustFan.percent === 0,
     rotor: number(map.rotor),
-    efficiency: number(map.efficiency),
     heaterW: watts(map.heater),
     humidity: number(map.humidity),
     humiditySetpoint: isOn("humidityControl") ? number(map.humiditySetpoint) : undefined,

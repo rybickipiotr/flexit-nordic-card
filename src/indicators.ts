@@ -1,5 +1,5 @@
 import type { Key } from "./entities.ts";
-import type { TextKey, Texts } from "./localize.ts";
+import type { Texts } from "./localize.ts";
 import type { Reading } from "./reading.ts";
 import type { CardConfig } from "./types.ts";
 
@@ -18,7 +18,7 @@ export interface Levels {
 }
 
 export interface Indicator {
-  key: "humidity" | "efficiency" | "filter" | "power";
+  key: "humidity" | "filter" | "power";
   /** The entity behind the value; the power entity comes from the configuration. */
   entity?: Key;
   name: string;
@@ -28,15 +28,9 @@ export interface Indicator {
   /** Length of the bar, 0-100. */
   percent?: number;
   note?: string;
-  /** Shown on request only, because it is easy to misread. */
-  detail?: string;
 }
 
 const HOURS_PER_MONTH = 732;
-/** Below this difference between indoor and outdoor air the efficiency is mostly sensor error. */
-const MIN_DIFFERENCE_K = 3;
-/** The supply temperature, not the heat recovery, limits a rotor slower than this. */
-const SLOW_ROTOR = 30;
 
 function filterPeriod({ filter_months: months }: CardConfig): number {
   return (months && months > 0 ? months : 12) * HOURS_PER_MONTH;
@@ -93,9 +87,6 @@ export function indicators(r: Reading, config: CardConfig, x: Texts): Indicator[
   if (humidity) {
     list.push({ key: "humidity", entity: "humidity", name: x.t("indicator.humidity"), value: x.p(humidity.percent), ...humidity });
   }
-  if (r.efficiency !== undefined) {
-    list.push({ key: "efficiency", entity: "efficiency", name: x.t("indicator.efficiency"), ...efficiency(r, r.efficiency, x) });
-  }
   if (filter) {
     const period = filterPeriod(config);
     const used = r.filterHours!;
@@ -110,30 +101,4 @@ export function indicators(r: Reading, config: CardConfig, x: Texts): Indicator[
   }
   if (r.powerW !== undefined) list.push({ key: "power", name: x.t("indicator.power"), value: x.watts(r.powerW) });
   return list;
-}
-
-/** Only when the supply temperature, and not the unit, holds the efficiency down. */
-function rotorNote(speed: number | undefined): TextKey | undefined {
-  if (speed === 0) return "efficiency.rotor_still";
-  return speed !== undefined && speed < SLOW_ROTOR ? "efficiency.rotor_slow" : undefined;
-}
-
-function efficiency(r: Reading, value: number, x: Texts): Pick<Indicator, "value" | "percent" | "note" | "detail"> {
-  const { outside, extract, supply } = r.temps;
-  const difference = outside && extract && extract.c - outside.c;
-
-  if (r.still) return { value: "–", note: x.t("efficiency.fans_still") };
-  if (r.heaterW) return { value: "–", note: x.t("efficiency.heater") };
-  if (difference !== undefined && difference < MIN_DIFFERENCE_K) return { value: "–", note: x.t("efficiency.warm") };
-
-  const note = rotorNote(r.rotor);
-  return {
-    value: x.p(value),
-    percent: value,
-    note: note && x.t(note),
-    detail:
-      difference && supply
-        ? x.t("efficiency.supply", { value: x.p(((supply.c - outside.c) / difference) * 100) })
-        : undefined,
-  };
 }

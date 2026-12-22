@@ -235,7 +235,7 @@ export const styles = css`
     background: var(--fnc-track);
   }
   .bar i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--primary-text-color); }
-  .indicator small, .indicator details { display: block; font-size: 13px; line-height: 1.4; color: var(--secondary-text-color); }
+  .indicator small { display: block; font-size: 13px; line-height: 1.4; color: var(--secondary-text-color); }
   .indicator:is(.good, .warning, .alert) .bar i { background: var(--fnc-tone); }
   /* The bar of an overdue filter is empty, so an outline shows the colour. */
   .indicator.alert .bar { box-shadow: inset 0 0 0 1.5px var(--fnc-tone); }
@@ -243,5 +243,4 @@ export const styles = css`
   .indicator:is(.good, .warning, .alert) :is(.row, small) {
     color: color-mix(in srgb, var(--fnc-tone) 50%, var(--primary-text-color));
   }
-  summary { cursor: pointer; width: fit-content; }
 `;

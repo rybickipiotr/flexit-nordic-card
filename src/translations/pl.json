@@ -33,18 +33,8 @@
   },
   "indicator": {
     "humidity": "Wilgotność wywiewu",
-    "efficiency": "Sprawność według centrali",
     "filter": "Filtr",
-    "power": "Pobór prądu",
-    "details": "Szczegóły"
-  },
-  "efficiency": {
-    "rotor_slow": "Rotor zwalnia, gdy nawiew ma już zadaną temperaturę",
-    "rotor_still": "Rotor stoi",
-    "fans_still": "Wentylatory stoją",
-    "heater": "Nagrzewnica zniekształca wynik",
-    "warm": "Na zewnątrz jest prawie tak ciepło jak w domu albo cieplej",
-    "supply": "Po stronie nawiewu: {value}"
+    "power": "Pobór prądu"
   },
   "filter": {
     "supply": "Filtr nawiewu",

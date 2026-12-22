@@ -36,12 +36,12 @@ export const SCENES: Record<string, FixtureOptions> = {
   shower: {
     climate: { preset_mode: "home" },
     set: { ...air(4.2, 19.6, 22.4, 7.9), ...fans(100, 100), plant_state: "dehumidification_slope", heat_exchanger_speed: "90",
-      heat_exchanger_efficiency: "80", extract_air_humidity: "78", humidity_setpoint: "70" },
+      extract_air_humidity: "78", humidity_setpoint: "70" },
   },
   cooling: {
     climate: { preset_mode: "home" },
     set: { ...air(18.4, 19, 24.6, 23.9), ...fans(100, 100), plant_state: "free_cooling", heat_exchanger_speed: "0",
-      heat_exchanger_efficiency: "0", humidity_setpoint: "70" },
+      humidity_setpoint: "70" },
   },
   deicing: {
     climate: { preset_mode: "home" },
@@ -50,7 +50,7 @@ export const SCENES: Record<string, FixtureOptions> = {
   },
   fireplace: {
     climate: { preset_mode: "fireplace" },
-    set: { ...air(1.5, 20.2, 22, 5.6), ...fans(80, 70), heat_exchanger_speed: "85", heat_exchanger_efficiency: "81" },
+    set: { ...air(1.5, 20.2, 22, 5.6), ...fans(80, 70), heat_exchanger_speed: "85" },
   },
   off: {
     set: { ...fans(0, 0), flexit_bacnet: "off", plant_state: "shutdown", heat_exchanger_speed: "0" },

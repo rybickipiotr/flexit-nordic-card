@@ -98,52 +98,14 @@ test("the humidity needs no explanation", () => {
   assert.equal(bars().humidity!.note, undefined);
 });
 
-test("the efficiency has no colour", () => {
-  assert.equal(bars().efficiency!.tone, undefined);
-});
-
 test("the drawing gets the same percentages and colours as the indicators", () => {
   const hass = fixture({ set: { air_filter_operating_time: "9000", extract_air_humidity: "55" } });
   const { filter, humidity } = levels(read(hass, findEntities(hass, DEVICE), {}), {});
   assert.deepEqual([filter, humidity], [{ percent: 0, tone: "alert" }, { percent: 55, tone: "warning" }]);
 });
 
-test("shows the efficiency that the unit reports and keeps the supply side in the details", () => {
-  const { efficiency } = bars();
-  assert.equal(efficiency!.name, "Sprawność według centrali");
-  assert.equal(efficiency!.value, "41%");
-  assert.match(efficiency!.detail!, /95%/);
-  assert.match(efficiency!.note!, /Rotor zwalnia/);
-});
-
-test("the efficiency is explained only when something limits it", () => {
-  assert.equal(bars({ set: { heat_exchanger_speed: "90" } }).efficiency!.note, undefined);
-});
-
-test("a rotor that stands still is not explained as one that slows down", () => {
-  assert.equal(bars({ set: { heat_exchanger_speed: "0" } }).efficiency!.note, "Rotor stoi");
-});
-
-for (const [why, set, note] of [
-  ["it is almost as warm outside as inside", { outside_air_temperature: "20.0" }, /na zewnątrz/i],
-  ["the fans stand still", { supply_air_fan_control_signal: "0", exhaust_air_fan_control_signal: "0" }, /wentylatory stoją/i],
-  ["the heater runs", { electric_heater_power: "0.4" }, /nagrzewnica/i],
-] as const) {
-  test(`has no efficiency when ${why}`, () => {
-    const { efficiency } = bars({ set });
-    assert.deepEqual([efficiency!.value, efficiency!.percent, efficiency!.detail], ["–", undefined, undefined]);
-    assert.match(efficiency!.note!, note);
-  });
-}
-
-test("the efficiency threshold of 3 K does not depend on the unit", () => {
-  const hass = fixture();
-  const map = findEntities(hass, DEVICE);
-  for (const [key, state] of [["outside", "68.0"], ["extract", "71.6"]] as const) {
-    hass.states[map[key]!] = { entity_id: map[key]!, state, attributes: { unit_of_measurement: "°F" } };
-  }
-  const list = indicators(read(hass, map, {}), {}, texts("en"));
-  assert.equal(list.find((item) => item.key === "efficiency")!.value, "–");
+test("leaves out the efficiency, which the unit measures on the exhaust side and which looks like a fault", () => {
+  assert.deepEqual(Object.keys(bars()), ["humidity", "filter"]);
 });
 
 test("shows the power only when its entity is configured", () => {
@@ -154,7 +116,7 @@ test("shows the power only when its entity is configured", () => {
 });
 
 test("leaves out what the unit does not report", () => {
-  const set = { extract_air_humidity: null, heat_exchanger_efficiency: "unavailable", air_filter_operating_time: null };
+  const set = { extract_air_humidity: null, air_filter_operating_time: null };
   assert.deepEqual(Object.keys(bars({ set })), []);
 });
 

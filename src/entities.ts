@@ -13,7 +13,6 @@ export const KEYS = {
   exhaustFan: ["sensor", "exhaust_air_fan_control_signal"],
   exhaustRpm: ["sensor", "exhaust_air_fan_rpm"],
   rotor: ["sensor", "heat_exchanger_speed"],
-  efficiency: ["sensor", "heat_exchanger_efficiency"],
   heater: ["sensor", "electric_heater_power"],
   humidity: ["sensor", "extract_air_humidity"],
   humiditySetpoint: ["sensor", "humidity_setpoint"],
