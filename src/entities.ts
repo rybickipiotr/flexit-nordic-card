@@ -26,16 +26,8 @@ export const KEYS = {
   plantState: ["sensor", "plant_state"],
   hood: ["switch", "cooker_hood_mode"],
   fireplaceMinutes: ["sensor", "fireplace_ventilation_remaining_duration"],
-  awaySupply: ["number", "away_supply_fan_setpoint"],
-  awayExtract: ["number", "away_extract_fan_setpoint"],
-  homeSupply: ["number", "home_supply_fan_setpoint"],
-  homeExtract: ["number", "home_extract_fan_setpoint"],
-  highSupply: ["number", "high_supply_fan_setpoint"],
-  highExtract: ["number", "high_extract_fan_setpoint"],
   fireplaceSupply: ["number", "fireplace_supply_fan_setpoint"],
   fireplaceExtract: ["number", "fireplace_extract_fan_setpoint"],
-  hoodSupply: ["number", "cooker_hood_supply_fan_setpoint"],
-  hoodExtract: ["number", "cooker_hood_extract_fan_setpoint"],
 } as const satisfies Record<string, readonly [domain: string, translationKey: string]>;
 
 export type Key = keyof typeof KEYS | "climate";

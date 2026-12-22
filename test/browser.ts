@@ -117,6 +117,16 @@ test("an offline unit shows only that it is offline", async () => {
   assert.equal(await button("Dom").count(), 0);
 });
 
+test("says which text is the state and which are the modes to choose from", async () => {
+  await show();
+  assert.match(await text(), /^Stan\s+Normalna praca$/m);
+  assert.equal(await card().getByRole("heading", { name: "Tryb", exact: true }).count(), 1);
+  const names = await card().locator(".modes button").allInnerTexts();
+  assert.deepEqual(names, ["Poza domem", "Dom", "Wysoki", "Kominek", "Okap", "Wyłącz"]);
+  await show({ scene: "shower" });
+  assert.match(await text(), /^Stan: Osuszanie$/m);
+});
+
 test("changes the mode with one tap", async () => {
   await show();
   await button(/^Dom/).click();

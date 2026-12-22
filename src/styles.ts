@@ -42,16 +42,13 @@ export const styles = css`
     font-weight: 500;
     line-height: 1.2;
   }
-  h2 span, h3 span {
+  h2 span {
     color: var(--secondary-text-color);
     font-weight: 400;
   }
   h3 {
     font-size: 16px;
     font-weight: 500;
-  }
-  h3 span {
-    font-size: 14px;
   }
 
   /* Drawing */
@@ -139,6 +136,9 @@ export const styles = css`
     line-height: 1.2;
     text-wrap: balance;
   }
+  /* Nothing special: a row like the indicators. */
+  .status.none strong { justify-content: space-between; align-items: baseline; font-size: 16px; }
+  .status.none b { font-size: 18px; font-weight: 500; text-align: end; }
   .status:not(.none) {
     padding: 14px 16px;
     border-radius: 12px;
@@ -174,12 +174,6 @@ export const styles = css`
     font-weight: 500;
     line-height: 1.25;
     cursor: pointer;
-  }
-  button small {
-    display: block;
-    font-size: 12px;
-    font-weight: 400;
-    opacity: 0.8;
   }
   button[aria-pressed="true"] {
     background: var(--primary-text-color);

@@ -7,28 +7,38 @@
     "hood": "Okap",
     "off": "Wyłącz"
   },
-  "status": {
-    "offline": "Brak połączenia z centralą",
-    "offline_text": "Home Assistant nie dostaje z niej danych. Sprawdź jej zasilanie i sieć.",
-    "off": "Wentylacja jest wyłączona",
-    "off_text": "Nic nie włączy jej samo. Wybierz tryb, żeby wentylatory ruszyły.",
+  "state": {
+    "name": "Stan",
+    "normal": "Normalna praca",
+    "starting": "Uruchamianie",
+    "stopping": "Wyłączanie",
     "dehumidifying": "Osuszanie",
+    "cooling": "Free cooling",
+    "air": "Jakość powietrza",
+    "deicing": "Odszranianie",
+    "maintenance": "Wyłączenie serwisowe",
+    "emergency": "Wyłączenie awaryjne",
+    "alarm": "Alarm",
+    "frost": "Ochrona przed zamarzaniem",
+    "smoke": "Oddymianie",
+    "off": "Wyłączona",
+    "offline": "Brak połączenia z centralą",
+    "fireplace_time": "Kominek, jeszcze {minutes} min",
+    "running": "Wentylacja pracuje"
+  },
+  "status": {
+    "offline_text": "Home Assistant nie dostaje z niej danych. Sprawdź jej zasilanie i sieć.",
+    "off_text": "Nic nie włączy jej samo. Wybierz tryb, żeby wentylatory ruszyły.",
     "slope": "Wilgotność szybko rośnie, więc centrala mocniej wentyluje.",
     "slope_max": "Najdłużej przez {max} min.",
     "setpoint": "Wilgotność przekroczyła zadaną, więc centrala mocniej wentyluje.",
     "setpoint_value": "Wilgotność przekroczyła {setpoint}, więc centrala mocniej wentyluje.",
-    "cooling": "Free cooling",
     "cooling_text": "Na zewnątrz jest chłodniej niż w domu, więc centrala chłodzi dom powietrzem z zewnątrz.",
     "cooling_target": "Na zewnątrz jest chłodniej niż w domu, więc centrala chłodzi dom powietrzem z zewnątrz do {target}°.",
     "cooling_rotor": "Rotor stoi, żeby nie oddawać ciepła z powrotem.",
     "deicing": "Na wymienniku zbiera się szron i centrala go topi. To normalne i mija samo.",
     "air": "Centrala mocniej wentyluje, bo pogorszyła się jakość powietrza.",
-    "fireplace": "Tryb kominka",
-    "fireplace_time": "Tryb kominka, jeszcze {minutes} min",
     "fireplace_text": "Nawiew jest mocniejszy od wywiewu, żeby dym nie cofał się do pokoju.",
-    "hood": "Tryb okapu",
-    "running": "Wentylacja pracuje",
-    "mode": "Tryb: {mode}",
     "filter": "Filtry do wymiany"
   },
   "indicator": {
@@ -59,7 +69,6 @@
   },
   "modes": {
     "name": "Tryb",
-    "fans": "nawiew / wywiew",
     "waiting": "Czekam na potwierdzenie centrali…"
   },
   "off": {

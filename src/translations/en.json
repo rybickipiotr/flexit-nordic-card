@@ -7,28 +7,38 @@
     "hood": "Cooker hood",
     "off": "Off"
   },
-  "status": {
+  "state": {
+    "name": "Status",
+    "normal": "Normal operation",
+    "starting": "Starting",
+    "stopping": "Stopping",
+    "dehumidifying": "Dehumidifying",
+    "cooling": "Free cooling",
+    "air": "Air quality",
+    "deicing": "Deicing",
+    "maintenance": "Maintenance shutdown",
+    "emergency": "Emergency stop",
+    "alarm": "Alarm",
+    "frost": "Frost protection",
+    "smoke": "Smoke extraction",
+    "off": "Off",
     "offline": "No connection to the unit",
+    "fireplace_time": "Fireplace, {minutes} min left",
+    "running": "The ventilation is running"
+  },
+  "status": {
     "offline_text": "Home Assistant gets no data from it. Check its power supply and network.",
-    "off": "Ventilation is off",
     "off_text": "Nothing turns it back on by itself. Choose a mode to start the fans.",
-    "dehumidifying": "Dehumidification",
     "slope": "Humidity is rising fast, so the unit ventilates more.",
     "slope_max": "For {max} min at most.",
     "setpoint": "Humidity went above the set level, so the unit ventilates more.",
     "setpoint_value": "Humidity went above {setpoint}, so the unit ventilates more.",
-    "cooling": "Free cooling",
     "cooling_text": "It is cooler outside than inside, so the unit cools the house with outdoor air.",
     "cooling_target": "It is cooler outside than inside, so the unit cools the house with outdoor air down to {target}°.",
     "cooling_rotor": "The rotor stands still so that it does not bring the heat back.",
     "deicing": "Frost builds up on the heat exchanger and the unit melts it. This is normal and ends by itself.",
     "air": "The unit ventilates more because the air quality got worse.",
-    "fireplace": "Fireplace mode",
-    "fireplace_time": "Fireplace mode, {minutes} min left",
     "fireplace_text": "More air is blown in than taken out, so that smoke stays out of the room.",
-    "hood": "Cooker hood mode",
-    "running": "Ventilation is running",
-    "mode": "Mode: {mode}",
     "filter": "Time to change the filters"
   },
   "indicator": {
@@ -59,7 +69,6 @@
   },
   "modes": {
     "name": "Mode",
-    "fans": "supply / extract",
     "waiting": "Waiting for the unit to confirm…"
   },
   "off": {

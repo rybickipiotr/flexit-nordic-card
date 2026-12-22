@@ -11,23 +11,30 @@ export interface Headline {
   filter?: string;
 }
 
-/** Plant states that are not listed here are shown as a warning, by name only. */
-const SEVERITY: Record<string, Severity> = {
-  alarm_protection: "alert",
-  emergency_off: "alert",
-  frost_water: "alert",
-  smoke_extract_exhaust: "alert",
-  smoke_extract_supply: "alert",
-  smoke_extract_supply_exhaust: "alert",
-  dehumidification_setpoint: "info",
-  dehumidification_slope: "info",
-  free_cooling: "info",
-  deicing_exhaust_temperature: "info",
-  deicing_fan: "info",
-  deicing_heat_exchanger: "info",
-  air_quality_control: "info",
-  startup: "none",
-  power_up: "none",
+/**
+ * The states of the plant, the same for Nordic and EcoNordic. States that differ only in the reason
+ * share a name, and the sentence below it gives the reason. Any other state is a warning with the
+ * name from Home Assistant.
+ */
+const STATES: Record<string, [Severity, TextKey]> = {
+  normal_operation: ["none", "state.normal"],
+  startup: ["none", "state.starting"],
+  power_up: ["none", "state.starting"],
+  dehumidification_setpoint: ["info", "state.dehumidifying"],
+  dehumidification_slope: ["info", "state.dehumidifying"],
+  free_cooling: ["info", "state.cooling"],
+  air_quality_control: ["info", "state.air"],
+  deicing_exhaust_temperature: ["info", "state.deicing"],
+  deicing_fan: ["info", "state.deicing"],
+  deicing_heat_exchanger: ["info", "state.deicing"],
+  shutdown: ["warning", "state.stopping"],
+  maintenance_shutdown: ["warning", "state.maintenance"],
+  alarm_protection: ["alert", "state.alarm"],
+  emergency_off: ["alert", "state.emergency"],
+  frost_water: ["alert", "state.frost"],
+  smoke_extract_exhaust: ["alert", "state.smoke"],
+  smoke_extract_supply: ["alert", "state.smoke"],
+  smoke_extract_supply_exhaust: ["alert", "state.smoke"],
 };
 
 /** Says what the unit does and why, using only what it reports. */
@@ -36,43 +43,30 @@ export function headline(r: Reading, x: Texts): Headline {
 }
 
 function reason(r: Reading, x: Texts): Omit<Headline, "filter"> {
-  const plant = r.plantState;
-  const severity = plant === undefined ? undefined : (SEVERITY[plant] ?? "warning");
+  if (!r.online) return { severity: "alert", title: x.t("state.offline"), text: x.t("status.offline_text") };
 
-  if (!r.online) return { severity: "alert", title: x.t("status.offline"), text: x.t("status.offline_text") };
-  if (severity === "alert") return { severity, title: r.plantText! };
-  if (r.off) return { severity: "alert", title: x.t("status.off"), text: x.t("status.off_text") };
-  if (plant !== undefined && plant !== "normal_operation") {
-    return { severity: severity!, title: r.plantText!, text: explain(plant, r, x) };
-  }
-  if (plant === undefined && r.freeCooling) {
-    return { severity: "info", title: x.t("status.cooling"), text: explain("free_cooling", r, x) };
-  }
-  if (plant === undefined && r.slope) {
-    return { severity: "info", title: x.t("status.dehumidifying"), text: explain("dehumidification_slope", r, x) };
-  }
+  // Without the plant state only some of the reasons are known.
+  const plant = r.plantState ?? (r.freeCooling ? "free_cooling" : r.slope ? "dehumidification_slope" : undefined);
+  const [severity, name] = (plant !== undefined && STATES[plant]) || (["warning"] as const);
+  const title = name ? x.t(name) : r.plantText!;
+
+  if (plant !== undefined && severity === "alert") return { severity, title };
+  if (r.off) return { severity: "alert", title: x.t("state.off"), text: x.t("status.off_text") };
+  if (plant !== undefined && plant !== "normal_operation") return { severity, title, text: explain(plant, r, x) };
   if (r.preset === "fireplace") {
-    const { supply, extract } = r.setpoints.fireplace ?? {};
+    const { supply, extract } = r.fireplaceFans;
     return {
       severity: "info",
       title:
         r.fireplaceMinutes === undefined
-          ? x.t("status.fireplace")
-          : x.t("status.fireplace_time", { minutes: x.n(r.fireplaceMinutes) }),
+          ? x.t("mode.fireplace")
+          : x.t("state.fireplace_time", { minutes: x.n(r.fireplaceMinutes) }),
       text: supply && extract && supply > extract ? x.t("status.fireplace_text") : undefined,
     };
   }
-  if (r.hood) return { severity: "info", title: x.t("status.hood") };
-
-  // Without the plant state the unit does not say why it runs like this, so neither does the card.
-  if (plant === undefined) {
-    const known = r.preset && ["away", "home", "high"].includes(r.preset);
-    return {
-      severity: "none",
-      title: known ? x.t("status.mode", { mode: x.t(`mode.${r.preset}` as TextKey) }) : x.t("status.running"),
-    };
-  }
-  return { severity: "none", title: r.plantText! };
+  if (r.hood) return { severity: "info", title: x.t("mode.hood") };
+  // A unit that does not report its state may have a reason that the card does not know.
+  return { severity: "none", title: plant === undefined ? x.t("state.running") : title };
 }
 
 function explain(plant: string, r: Reading, x: Texts): string | undefined {

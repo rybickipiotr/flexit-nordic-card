@@ -8,7 +8,7 @@ test("finds every entity by translation key, whatever its entity id", () => {
   assert.deepEqual(Object.keys(map).sort(), ["climate", ...Object.keys(KEYS)].sort());
   assert.equal(map.climate, "climate.flexit_nordic");
   assert.equal(map.exhaust, "sensor.flexit_nordic_temperatura_powietrza_wyrzucanego");
-  assert.equal(map.hoodSupply, "number.flexit_nordic_nawiew_okap");
+  assert.equal(map.fireplaceSupply, "number.flexit_nordic_nawiew_kominek");
 });
 
 test("skips entities of other integrations and other devices", () => {

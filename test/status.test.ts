@@ -26,18 +26,18 @@ test("an offline unit says so instead of looking switched off", () => {
 
 test("an alarm wins over switched off ventilation", () => {
   const s = plant("alarm_protection", { set: { flexit_bacnet: "off" } });
-  assert.deepEqual([s.severity, s.title], ["alert", "Ochrona – alarm"]);
+  assert.deepEqual([s.severity, s.title], ["alert", "Alarm"]);
 });
 
 test("switched off ventilation is an alert", () => {
   const s = plant("shutdown", { set: { flexit_bacnet: "off" } });
-  assert.deepEqual([s.severity, s.title], ["alert", "Wentylacja jest wyłączona"]);
+  assert.deepEqual([s.severity, s.title], ["alert", "Wyłączona"]);
 });
 
 test("what the unit does wins over the fireplace mode", () => {
   const s = plant("dehumidification_slope", { climate: { preset_mode: "fireplace" } });
   assert.equal(s.severity, "info");
-  assert.equal(s.title, "Osuszanie (szybki wzrost wilgotności)");
+  assert.equal(s.title, "Osuszanie");
   assert.match(s.text!, /120 min/);
 });
 
@@ -56,6 +56,21 @@ for (const [state, severity] of [
   test(`${state} has severity ${severity}`, () => assert.equal(plant(state).severity, severity));
 }
 
+test("states that differ only in the reason have one short name", () => {
+  const names = (...states: string[]) => [...new Set(states.map((state) => plant(state).title))];
+  assert.deepEqual(names("dehumidification_slope", "dehumidification_setpoint"), ["Osuszanie"]);
+  assert.deepEqual(names("deicing_exhaust_temperature", "deicing_fan", "deicing_heat_exchanger"), ["Odszranianie"]);
+  assert.deepEqual(names("startup", "power_up"), ["Uruchamianie"]);
+  assert.deepEqual(names("smoke_extract_exhaust", "smoke_extract_supply", "smoke_extract_supply_exhaust"), ["Oddymianie"]);
+});
+
+test("a state that the card does not know has the name from Home Assistant", () => {
+  const hass = fixture({ set: { plant_state: "something_new" } });
+  const { plantState, plantText } = read(hass, findEntities(hass, DEVICE), {});
+  assert.equal(plantState, "something_new");
+  assert.equal(plant("something_new").title, plantText);
+});
+
 test("a state without its own explanation shows only its name", () => {
   const s = plant("shutdown");
   assert.deepEqual([s.title, s.text], ["Wyłączanie", undefined]);
@@ -63,7 +78,7 @@ test("a state without its own explanation shows only its name", () => {
 
 test("the fireplace mode shows the remaining time", () => {
   const s = status({ climate: { preset_mode: "fireplace" } });
-  assert.deepEqual([s.severity, s.title], ["info", "Tryb kominka, jeszcze 12 min"]);
+  assert.deepEqual([s.severity, s.title], ["info", "Kominek, jeszcze 12 min"]);
   assert.match(s.text!, /dym/);
 });
 
@@ -74,7 +89,7 @@ test("smoke is mentioned only when the fireplace mode blows in more than it take
 
 test("the cooker hood mode is information", () => {
   const s = status({ climate: { preset_mode: "high" }, set: { cooker_hood_mode: "on" } });
-  assert.deepEqual([s.severity, s.title, s.text], ["info", "Tryb okapu", undefined]);
+  assert.deepEqual([s.severity, s.title, s.text], ["info", "Okap", undefined]);
 });
 
 test("a dirty filter is a separate line", () => {
@@ -86,7 +101,7 @@ test("a dirty filter is a separate line", () => {
 
 test("without the plant state the card does not claim to know the reason", () => {
   const s = status({ upstreamOnly: true });
-  assert.deepEqual([s.severity, s.title, s.text], ["none", "Tryb: Poza domem", undefined]);
+  assert.deepEqual([s.severity, s.title, s.text], ["none", "Wentylacja pracuje", undefined]);
 });
 
 test("units without the plant state still report free cooling and dehumidification", () => {

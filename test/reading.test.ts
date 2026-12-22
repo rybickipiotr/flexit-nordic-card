@@ -23,7 +23,7 @@ test("reads the unit as it is", () => {
   assert.equal(r.filterHours, 6032);
   assert.equal(r.plantState, "normal_operation");
   assert.equal(r.plantText, "Normalna praca");
-  assert.deepEqual(r.setpoints.home, { supply: 70, extract: 90 });
+  assert.deepEqual(r.fireplaceFans, { supply: 80, extract: 70 });
   assert.equal(r.still, false);
 });
 

@@ -159,7 +159,7 @@ class FlexitNordicCard extends LitElement {
     return html`<section class="status ${severity}">
         <strong>
           ${icon ? html`<svg viewBox="0 0 24 24" aria-hidden="true">${svg`<path d=${ALERT_ICON}></path>`}</svg>` : nothing}
-          ${title}
+          ${severity === "none" ? html`<span>${x.t("state.name")}</span> <b>${title}</b>` : `${x.t("state.name")}: ${title}`}
         </strong>
         ${text ? html`<p>${text}</p>` : nothing}
       </section>
@@ -172,10 +172,9 @@ class FlexitNordicCard extends LitElement {
     const waiting = this.pending !== undefined;
     const selected = this.pending ?? active;
     return html`<section>
-      <h3>${x.t("modes.name")} <span>${x.t("modes.fans")}</span></h3>
+      <h3>${x.t("modes.name")}</h3>
       <div class="modes">
         ${availableModes(r).map((mode) => {
-          const { supply, extract } = r.setpoints[mode] ?? {};
           return html`<button
             aria-pressed=${mode === selected}
             class=${waiting && mode === selected ? "waiting" : ""}
@@ -183,9 +182,6 @@ class FlexitNordicCard extends LitElement {
             @click=${() => this.choose(mode, r, map, x)}
           >
             ${x.t(`mode.${mode}` as TextKey)}
-            ${supply !== undefined && extract !== undefined
-              ? html`<small>${x.n(supply)} / ${x.p(extract)}</small>`
-              : nothing}
           </button>`;
         })}
       </div>

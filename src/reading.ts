@@ -1,5 +1,5 @@
 import type { EntityMap, Key } from "./entities.ts";
-import type { CardConfig, Hass, Mode } from "./types.ts";
+import type { CardConfig, Hass } from "./types.ts";
 
 export interface Temperature {
   /** In Celsius, for colours and thresholds. */
@@ -44,7 +44,7 @@ export interface Reading {
   plantState?: string;
   plantText?: string;
   fireplaceMinutes?: number;
-  setpoints: Partial<Record<Mode, FanSetpoints>>;
+  fireplaceFans: FanSetpoints;
   powerW?: number;
 }
 
@@ -107,13 +107,7 @@ export function read(hass: Hass, map: EntityMap, config: Pick<CardConfig, "power
     plantText: plant && hass.formatEntityState(plant),
     // The unit reports the full time in every other mode.
     fireplaceMinutes: preset === "fireplace" ? number(map.fireplaceMinutes) : undefined,
-    setpoints: {
-      away: { supply: number(map.awaySupply), extract: number(map.awayExtract) },
-      home: { supply: number(map.homeSupply), extract: number(map.homeExtract) },
-      high: { supply: number(map.highSupply), extract: number(map.highExtract) },
-      fireplace: { supply: number(map.fireplaceSupply), extract: number(map.fireplaceExtract) },
-      hood: { supply: number(map.hoodSupply), extract: number(map.hoodExtract) },
-    },
+    fireplaceFans: { supply: number(map.fireplaceSupply), extract: number(map.fireplaceExtract) },
     powerW: watts(config.power_entity),
   };
 }
