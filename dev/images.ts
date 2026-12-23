@@ -14,7 +14,7 @@ const FRAMES = 60;
 const INTAKE = {
   intake_entity: "switch.damper",
   intake_name: "Air intake",
-  intake_positions: [{ state: "on", name: "Wall" }, { state: "off", name: "Ground pipe" }],
+  intake_positions: [{ state: "on", name: "Wall" }, { state: "off", name: "Earth tube" }],
 };
 
 const IMAGES: [name: string, options: Show, part?: "drawing" | "settings" | "intake"][] = [

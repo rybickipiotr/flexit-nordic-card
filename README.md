@@ -56,14 +56,14 @@ The pictures here show a card with such a meter.
 
 ## Air intake (optional, needs your own valve)
 
-Some houses have two ways for the outdoor air, for example an intake in the wall and a pipe in the ground, with a
-motorised valve between them. **The valve is not a part of the Flexit unit or of the Flexit Nordic (BACnet)
-integration**: you need an entity of your own that moves it, for example a relay. The card then shows which way is open
-and changes it with one tap, like the modes:
+Some houses have two ways for the outdoor air, for example an intake in the wall and an earth tube (a ground-coupled
+heat exchanger), with a motorised valve between them. **The valve is not a part of the Flexit unit or of the
+Flexit Nordic (BACnet) integration**: you need an entity of your own that moves it, for example a relay. The card then
+shows which way is open and changes it with one tap, like the modes:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rybickipiotr/flexit-nordic-card/main/docs/images/intake.png">
-  <img src="https://raw.githubusercontent.com/rybickipiotr/flexit-nordic-card/main/docs/images/intake-light.png" alt="Two buttons, Wall and Ground pipe" width="498">
+  <img src="https://raw.githubusercontent.com/rybickipiotr/flexit-nordic-card/main/docs/images/intake-light.png" alt="Two buttons, Wall and Earth tube" width="498">
 </picture>
 
 Choose the valve and name everything in the editor of the card, or in YAML:
@@ -76,7 +76,7 @@ intake_positions:
   - state: "on"
     name: Wall
   - state: "off"
-    name: Ground pipe
+    name: Earth tube
 ```
 
 - `intake_entity` can be a `switch`, `input_boolean`, `select`, `input_select`, `cover` or `valve`. A `sensor` or
