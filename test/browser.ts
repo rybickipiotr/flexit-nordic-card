@@ -417,7 +417,7 @@ test("what is being typed is not lost when Home Assistant reports something", as
 
 test("a switch, a list and the temperature are saved", async () => {
   await open();
-  await card().getByRole("switch", { name: "Free cooling: Włączony" }).click();
+  await card().getByRole("switch", { name: "Free cooling: Chłodzenie w razie potrzeby" }).click();
   await page.clock.fastForward(10);
   await card().getByRole("combobox").selectOption("room_max");
   await page.clock.fastForward(10);
@@ -669,6 +669,17 @@ test("the chart reads the values under the pointer and forgets them when it leav
   assert.equal(await chart().locator(".dot").count(), 4);
   await page.mouse.move(box.x + box.width / 2, box.y - 200);
   assert.equal(await reads(), now);
+});
+
+test("the switches of the heater and of the free cooling do not say that they work now", async () => {
+  for (const [language, settings, ...names] of [
+    ["pl", "Ustawienia", "Free cooling: Chłodzenie w razie potrzeby", "Nagrzewnica: Grzanie w razie potrzeby"],
+    ["en", "Settings", "Free cooling: Cool when needed", "Heater: Heat when needed"],
+  ] as const) {
+    await show({ language });
+    await button(settings).click();
+    for (const name of names) assert.equal(await card().getByRole("switch", { name, exact: true }).count(), 1, name);
+  }
 });
 
 test("the chart shows when the heater worked and with what power", async () => {

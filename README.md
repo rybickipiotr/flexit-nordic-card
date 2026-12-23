@@ -62,8 +62,8 @@ The button *Settings* at the bottom of the card unfolds everything that the inte
 - **Fireplace**: how long the mode lasts
 - **Humidity**: dehumidification above a setpoint, separately for *Home*, *Away* and *High*, with its delay and longest time
 - **Rapid humidity rise**: dehumidification when the humidity goes up quickly, for example during a shower
-- **Free cooling**: cooling with the air from outside, with its temperatures
-- **Heater**: on or off
+- **Free cooling**: whether the unit may cool with the air from outside when needed, with its temperatures
+- **Heater**: whether the unit may heat the supply air when needed
 
 The limits and the steps come from the integration, and a change is sent to the unit a second after the last tap. What
 your unit does not have is left out. The settings of the humidity, the rapid humidity rise and the free cooling are only
