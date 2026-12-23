@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { at, axis, clock, hours, line, power, roundUp, spans, type Raw } from "../src/history.ts";
+import { at, axis, clock, cover, hours, line, power, roundUp, spans, type Raw } from "../src/history.ts";
 import type { Hass } from "../src/types.ts";
 
 const START = Date.UTC(2026, 11, 22, 15, 0);
@@ -52,6 +52,16 @@ test("the axis has a few round numbers and does not blow up small changes", () =
     assert.ok(from <= low && to >= high && to - from >= 10, `${low}…${high}: ${from}…${to}`);
     assert.ok(ticks.length >= 3 && ticks.length <= 6, `${low}…${high}: ${ticks}`);
   }
+});
+
+test("a unit that is switched off is not in normal operation, whatever it reports", () => {
+  // An S7 reports a shutdown for a minute and then normal operation, with both fans at rest.
+  const plant = spans(raw([0, "normal_operation"], [60, "shutdown"], [61, "normal_operation"], [90, "alarm_protection"], [95, "normal_operation"], [110, "startup"]), START, START + 120 * MINUTE);
+  const off = spans(raw([0, "fan_only"], [60, "off"], [109, "fan_only"]), START, START + 120 * MINUTE).filter(({ state }) => state === "off");
+  const found = (cut: typeof off) => cover(plant, cut, (state) => state === "alarm_protection")
+    .map(({ state, from, to }) => [state, (from - START) / MINUTE, (to - START) / MINUTE]);
+  assert.deepEqual(found(off), [["normal_operation", 0, 60], ["off", 60, 90], ["alarm_protection", 90, 95], ["off", 95, 109], ["normal_operation", 109, 110], ["startup", 110, 120]]);
+  assert.equal(found([]).length, plant.length);
 });
 
 test("the power of the heater holds until the next value and is in watts", () => {

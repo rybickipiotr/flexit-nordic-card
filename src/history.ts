@@ -72,6 +72,28 @@ export function spans(raw: Raw = [], start: number, end: number): Span[] {
   return found;
 }
 
+/** Marks the time when the unit was switched off, because it may report normal operation then; `keep` tells which states are still shown. */
+export function cover(found: Span[], off: Span[], keep: (state: string) => boolean): Span[] {
+  const result: Span[] = [];
+  const add = (state: string, from: number, to: number) => {
+    const last = result.at(-1);
+    if (last?.state === state && last.to === from) last.to = to;
+    else if (to > from) result.push({ state, from, to });
+  };
+  for (const { state, from, to } of found) {
+    let start = from;
+    for (const cut of keep(state) ? [] : off) {
+      const [first, last] = [Math.max(start, cut.from), Math.min(to, cut.to)];
+      if (last <= first) continue;
+      add(state, start, first);
+      add("off", first, last);
+      start = last;
+    }
+    add(state, start, to);
+  }
+  return result;
+}
+
 /** The power of the heater, which holds until the next value. */
 export function power(raw: Raw = [], start: number, end: number, unit: unknown): Power[] {
   return spans(raw, start, end).flatMap(({ state, from, to }) => {

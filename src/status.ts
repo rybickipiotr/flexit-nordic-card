@@ -35,7 +35,12 @@ const STATES: Record<string, [Severity, TextKey]> = {
   smoke_extract_exhaust: ["alert", "state.smoke"],
   smoke_extract_supply: ["alert", "state.smoke"],
   smoke_extract_supply_exhaust: ["alert", "state.smoke"],
+  // Not a state of the plant: what the chart shows for the time when the ventilation was switched off.
+  off: ["alert", "state.off"],
 };
+
+/** An alarm matters more than a unit that is switched off. */
+export const isAlarm = (state: string): boolean => state !== "off" && STATES[state]?.[0] === "alert";
 
 /** The name of a state of the plant, with the one from Home Assistant for a state that the card does not know. */
 export function plantState(state: string, text: string, x: Texts): { severity: Severity; title: string } {

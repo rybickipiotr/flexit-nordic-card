@@ -1,9 +1,9 @@
 import { css, html, LitElement, nothing, svg } from "lit";
 import type { EntityMap } from "./entities.ts";
-import { at, axis, clock, hours, line, power, roundUp, spans, type Axis, type Line, type Power, type Raw, type Span } from "./history.ts";
+import { at, axis, clock, cover, hours, line, power, roundUp, spans, type Axis, type Line, type Power, type Raw, type Span } from "./history.ts";
 import type { Texts } from "./localize.ts";
 import type { Reading } from "./reading.ts";
-import { plantState } from "./status.ts";
+import { isAlarm, plantState } from "./status.ts";
 import type { Hass } from "./types.ts";
 
 const MINUTE = 60_000;
@@ -88,7 +88,7 @@ class FlexitNordicCardChart extends LitElement {
     this.hidden = this.failed;
     const { map, hass } = this;
     if (!hass || !map || !this.active || document.hidden || !this.isConnected) return;
-    const ids = [...AIR, "heater" as const, "plantState" as const].flatMap((key) => map[key] ?? []);
+    const ids = [...AIR, "heater" as const, "plantState" as const, "climate" as const].flatMap((key) => map[key] ?? []);
     if (!ids.length || (ids.join() === this.loaded && Date.now() < this.next)) return;
     void this.load(hass, map, ids);
   }
@@ -345,7 +345,7 @@ function prepare(raw: Record<string, Raw | undefined>, map: EntityMap, start: nu
     heater: { power: heater, top, path: bars.join("") },
     axis: scale,
     lines: lines.map((item) => ({ ...item, path: path(item.line) })),
-    spans: spans(raw[map.plantState ?? ""], start, end),
+    spans: cover(spans(raw[map.plantState ?? ""], start, end), spans(raw[map.climate ?? ""], start, end).filter(({ state }) => state === "off"), isAlarm),
   };
 }
 

@@ -11,7 +11,7 @@ declare const preview: {
   scenes: string[];
   failAt: number;
   asked: Record<string, unknown>[];
-  history: "day" | "warm" | "nothing" | "error";
+  history: "day" | "warm" | "stopped" | "nothing" | "error";
   show(options: Show): Promise<HTMLElement>;
   update(options: FixtureOptions): Promise<void>;
 };
@@ -648,7 +648,7 @@ test("the chart shows four temperatures of the last day and the states of the un
   const [message] = await page.evaluate(() => preview.asked);
   const { start_time, end_time, entity_ids, ...rest } = message as { start_time: string; end_time: string; entity_ids: string[] };
   assert.equal(Date.parse(end_time) - Date.parse(start_time), 24 * 3_600_000);
-  assert.equal(entity_ids.length, 6);
+  assert.equal(entity_ids.length, 7);
   assert.deepEqual(rest, {
     type: "history/history_during_period", minimal_response: true, no_attributes: true, significant_changes_only: false,
   });
@@ -703,6 +703,19 @@ test("a day without heating has an empty strip, and a unit without a heater has 
   await drawn();
   assert.equal(await chart().locator(".power").count(), 0);
   assert.doesNotMatch(await reads(), /Nagrzewnica/);
+});
+
+test("the chart shows when the unit was switched off", async () => {
+  await page.evaluate(() => { preview.history = "stopped"; });
+  await show();
+  await drawn();
+  await page.evaluate(() => { preview.history = "day"; });
+  const box = (await slider().boundingBox())!;
+  await page.mouse.move(box.x + box.width * (650 / 1440), box.y + 20);
+  assert.match(await reads(), /^\d\d:\d\d Wyłączona /);
+  assert.equal(await chart().locator(".strip .alert").count(), 1);
+  assert.equal(await chart().locator(".strip .warning").count(), 0);
+  await page.mouse.move(0, 0);
 });
 
 test("the name of the chart is in the middle, and reading does not move the chart", async () => {

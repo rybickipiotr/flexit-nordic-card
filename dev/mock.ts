@@ -69,7 +69,7 @@ export const SCENES: Record<string, FixtureOptions> = {
 const MINUTE = 60_000;
 
 /** A day in which it froze at night, somebody had a shower and the unit cooled the house for a while. */
-function history(hass: Hass, end: number, cold: boolean): Record<string, Raw> {
+function history(hass: Hass, end: number, { cold = true, stopped = false }): Record<string, Raw> {
   const wave = (minute: number, hours: number, shift = 0) => Math.sin(((minute / 60 - shift) / hours) * 2 * Math.PI);
   const value: Record<string, (minute: number) => number> = {
     outside_air_temperature: (m) => 4 + 7 * wave(m, 24, 15) + 0.3 * wave(m, 0.7),
@@ -80,9 +80,12 @@ function history(hass: Hass, end: number, cold: boolean): Record<string, Raw> {
   const states: [minute: number, state: string][] = [[0, "normal_operation"], [330, "deicing_heat_exchanger"], [345, "normal_operation"],
     [900, "dehumidification_slope"], [990, "normal_operation"], [1130, "free_cooling"], [1330, "normal_operation"]];
   const heater: typeof states = [[0, "0.0"], ...(cold ? [[320, "0.4"], [330, "1.25"], [350, "0.9"], [365, "0.5"], [380, "0.2"], [390, "0.0"]] as typeof states : [])];
+  // As an S7 does it: a shutdown for a minute, and then normal operation although nothing works.
+  if (stopped) states.splice(3, 0, [600, "shutdown"], [601, "normal_operation"], [700, "startup"], [702, "normal_operation"]);
+  const climate: typeof states = [[0, "fan_only"], ...(stopped ? [[600, "off"], [700, "fan_only"]] as typeof states : [])];
   const at = (minute: number) => (end - (1440 - minute) * MINUTE) / 1000;
   return Object.fromEntries(Object.values(hass.entities).flatMap(({ entity_id, translation_key }): [string, Raw][] => {
-    const changes = { plant_state: states, electric_heater_power: heater }[translation_key!];
+    const changes = { flexit_bacnet: climate, plant_state: states, electric_heater_power: heater }[translation_key!];
     if (changes) return [[entity_id, changes.map(([minute, s]) => ({ s, lu: at(minute) }))]];
     const read = value[translation_key!];
     return read ? [[entity_id, Array.from({ length: 720 }, (_, i) => ({ s: read(i * 2).toFixed(1), lu: at(i * 2) }))]] : [];
@@ -103,8 +106,8 @@ const asked: Record<string, unknown>[] = [];
 const api = {
   calls,
   asked,
-  /** What Home Assistant answers: a day, one without heating, nothing at all or an error. */
-  history: "day" as "day" | "warm" | "nothing" | "error",
+  /** What Home Assistant answers: a day, one without heating, one with a stop, nothing at all or an error. */
+  history: "day" as "day" | "warm" | "stopped" | "nothing" | "error",
   scenes: Object.keys(SCENES),
   /** Makes the n-th service call fail. */
   failAt: 0,
@@ -132,7 +135,7 @@ const api = {
     hass.callWS = async <T,>(message: Record<string, unknown>) => {
       asked.push(message);
       if (api.history === "error") throw { code: "unknown_command", message: "Unknown command." };
-      return (api.history === "nothing" ? {} : history(hass, Date.now(), api.history === "day")) as T;
+      return (api.history === "nothing" ? {} : history(hass, Date.now(), { cold: api.history !== "warm", stopped: api.history === "stopped" })) as T;
     };
     api.hass = hass;
     const card = document.createElement("flexit-nordic-card") as HTMLElement & {
