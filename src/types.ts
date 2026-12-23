@@ -25,8 +25,8 @@ export interface Hass {
   states: Record<string, EntityState | undefined>;
   entities: Record<string, EntityEntry>;
   devices: Record<string, DeviceEntry>;
-  locale: { language: string; number_format?: string };
-  config?: { unit_system: { temperature: string } };
+  locale: { language: string; number_format?: string; time_format?: string; time_zone?: string };
+  config?: { unit_system: { temperature: string }; time_zone?: string };
   formatEntityState(entity: EntityState, state?: string): string;
   callService(domain: string, service: string, data: Record<string, unknown>): Promise<unknown>;
 }
