@@ -18,8 +18,8 @@ Unofficial: not made, endorsed or supported by Flexit.
   the card finds the unit and picks the drawing by its model and side, without any configuration
 - what the unit does now and why
 - the modes, and all the settings of the unit behind a button
-- the [last 24 hours](#last-24-hours) behind a button: the temperatures, the power of the heater, the states of the unit,
-  the speeds of the fans and the rotor, and the humidity
+- [charts of the last 24 hours](#last-24-hours) behind a button: the temperatures, the power of the heater, the states of
+  the unit, the speeds of the fans and the rotor, and the humidity
 - if you have them: the [power consumption](#power-consumption-optional-needs-a-separate-meter) from your own meter, and
   a choice of [where the outdoor air comes from](#air-intake-optional-needs-your-own-valve)
 - light and dark themes, a layout that fits a phone screen, English and Polish
@@ -28,8 +28,8 @@ Unofficial: not made, endorsed or supported by Flexit.
 
 ### Last 24 hours
 
-The button *Last 24 hours* unfolds three charts. Point at a time in one of them, with a mouse, a finger or the arrow
-keys, and all of them show the values of that moment.
+The button *Charts of the last 24 hours* unfolds three charts. Point at a time in one of them, with a mouse, a finger or
+the arrow keys, and all of them show the values of that moment.
 
 The temperatures, with the power of the heater and the states of the unit below them:
 

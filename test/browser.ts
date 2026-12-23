@@ -714,7 +714,7 @@ const chart = () => card().locator("flexit-nordic-card-chart");
 const slider = () => chart().getByRole("slider", { name: /^Temp/ });
 const speeds = () => chart().getByRole("slider", { name: /^(Prędkości|Speeds)$/ });
 const humidity = () => chart().getByRole("slider", { name: /^(Wilgotność|Humidity)$/ });
-const unfold = () => button(/^(Ostatnia doba|Last 24 hours)$/).click();
+const unfold = () => button(/^(Wykresy z ostatniej doby|Charts of the last 24 hours)$/).click();
 const asked = () => page.evaluate(() => preview.asked.length);
 const reads = async () => (await chart().locator("section").innerText()).replace(/\s+/g, " ");
 /** The screen that the card is on has to tell that it is visible, which takes a moment. */
@@ -728,12 +728,12 @@ const showChart = async (options: Show = {}) => {
 test("the charts are folded until they are wanted, and their history is not loaded before", async () => {
   await show();
   await page.waitForFunction(() => (document.querySelector("flexit-nordic-card") as unknown as { visible: boolean }).visible);
-  assert.equal(await button("Ostatnia doba").getAttribute("aria-expanded"), "false");
+  assert.equal(await button("Wykresy z ostatniej doby").getAttribute("aria-expanded"), "false");
   assert.equal(await chart().count(), 0);
   assert.equal(await asked(), 0);
   await unfold();
   await drawn();
-  assert.equal(await button("Ostatnia doba").getAttribute("aria-expanded"), "true");
+  assert.equal(await button("Wykresy z ostatniej doby").getAttribute("aria-expanded"), "true");
   assert.equal(await asked(), 1);
   assert.equal(await field(FAN).count(), 0, "the settings stay folded");
   await unfold();
@@ -984,7 +984,7 @@ test("without any history the card says so instead of drawing empty charts", asy
   }
   await page.evaluate(() => { preview.history = "day"; });
   await show({ hide: ["chart"] });
-  assert.equal(await button("Ostatnia doba").count(), 0);
+  assert.equal(await button("Wykresy z ostatniej doby").count(), 0);
   await showChart({ scene: "upstream" });
   assert.equal(await chart().locator(".strip").count(), 0);
 });

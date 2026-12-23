@@ -47,7 +47,7 @@
     "power": "Power consumption"
   },
   "chart": {
-    "name": "Last 24 hours",
+    "name": "Charts of the last 24 hours",
     "temperatures": "Temperatures",
     "speeds": "Speeds",
     "rotor": "Rotor",
@@ -133,7 +133,7 @@
     "status": "Status",
     "modes": "Modes",
     "indicators": "Humidity, filter and power",
-    "chart": "Last 24 hours",
+    "chart": "Charts of the last 24 hours",
     "settings": "Settings"
   },
   "option": {

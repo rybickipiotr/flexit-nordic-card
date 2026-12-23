@@ -78,7 +78,7 @@ for (const [name, options, part] of IMAGES.filter(([name]) => !wanted.length || 
       await card.getByRole("button", { name: "Settings", exact: true }).click();
       section = card.locator(".settings");
     } else if (part !== "intake") {
-      await card.getByRole("button", { name: "Last 24 hours", exact: true }).click();
+      await card.getByRole("button", { name: "Charts of the last 24 hours", exact: true }).click();
       section = card.getByRole("group", { name: part, exact: true });
       await section.locator("path").first().waitFor({ state: "attached" });
       const plot = (await section.getByRole("slider").boundingBox())!;

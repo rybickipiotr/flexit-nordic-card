@@ -47,7 +47,7 @@
     "power": "Pobór prądu"
   },
   "chart": {
-    "name": "Ostatnia doba",
+    "name": "Wykresy z ostatniej doby",
     "temperatures": "Temperatury",
     "speeds": "Prędkości",
     "rotor": "Rotor",
@@ -133,7 +133,7 @@
     "status": "Stan",
     "modes": "Tryby",
     "indicators": "Wilgotność, filtr i pobór prądu",
-    "chart": "Ostatnia doba",
+    "chart": "Wykresy z ostatniej doby",
     "settings": "Ustawienia"
   },
   "option": {
