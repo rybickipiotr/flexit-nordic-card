@@ -131,6 +131,19 @@ test("the label of a heater that is switched off stays clear of the rotor", asyn
   }
 });
 
+test("the name of the unit is above the middle of the drawing", async () => {
+  for (const width of [320, 1200]) {
+    await show({ width });
+    const off = await card().evaluate((element) => {
+      const text = document.createRange();
+      text.selectNodeContents(element.shadowRoot!.querySelector("h2")!);
+      const middle = ({ left, width }: DOMRect) => left + width / 2;
+      return Math.abs(middle(text.getBoundingClientRect()) - middle(element.shadowRoot!.querySelector("svg")!.getBoundingClientRect()));
+    });
+    assert.ok(off <= 1, `${width} px: ${off} px from the middle`);
+  }
+});
+
 test("takes screenshots", async () => {
   const shots: [string, Show][] = [
     ...(await page.evaluate(() => preview.scenes)).map((scene): [string, Show] => [scene, { scene }]),

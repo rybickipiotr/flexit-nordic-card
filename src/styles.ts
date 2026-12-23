@@ -41,6 +41,7 @@ export const styles = css`
     font-size: 20px;
     font-weight: 500;
     line-height: 1.2;
+    text-align: center;
   }
   h2 span {
     color: var(--secondary-text-color);
