@@ -75,3 +75,12 @@ export function findEntities(hass: Hass, deviceId: string, overrides: CardConfig
   }
   return { ...map, ...overrides };
 }
+
+/** What the card picker of Home Assistant offers for an entity: this card, when it shows the entity. */
+export function suggestion(hass: Hass, entityId: string): { config: CardConfig } | null {
+  const entity = hass.entities[entityId];
+  if (entity?.platform !== PLATFORM || !entity.device_id) return null;
+  if (!Object.values(findEntities(hass, entity.device_id)).includes(entityId)) return null;
+  const several = pickDevice(hass, {}).error === "several";
+  return { config: { type: "custom:flexit-nordic-card", ...(several && { device_id: entity.device_id }) } };
+}

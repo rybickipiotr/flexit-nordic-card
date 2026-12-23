@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { findEntities, KEYS, pickDevice } from "../src/entities.ts";
+import { findEntities, KEYS, pickDevice, suggestion } from "../src/entities.ts";
 import { DEVICE, fixture } from "./fixture.ts";
 
 test("finds every entity by translation key, whatever its entity id", () => {
@@ -58,4 +58,26 @@ test("reports a missing unit", () => {
   const empty = { ...fixture(), entities: {} };
   assert.deepEqual(pickDevice(empty, {}), { error: "none" });
   assert.deepEqual(pickDevice(fixture(), { device_id: "gone" }), { error: "missing" });
+});
+
+test("the card picker suggests the card for what the card shows of a unit, and for nothing else", () => {
+  const hass = fixture();
+  const card = { config: { type: "custom:flexit-nordic-card" } };
+  assert.deepEqual(suggestion(hass, "climate.flexit_nordic"), card);
+  const { supply, filterDirty } = findEntities(hass, DEVICE);
+  assert.deepEqual(suggestion(hass, supply!), card);
+  assert.deepEqual(suggestion(hass, filterDirty!), card);
+  // A setting of the unit that is only behind the button.
+  assert.equal(suggestion(hass, "number.flexit_nordic_nawiew_dom"), null);
+  hass.entities["climate.other"] = { entity_id: "climate.other", platform: "generic_thermostat", device_id: "other" };
+  assert.equal(suggestion(hass, "climate.other"), null);
+  assert.equal(suggestion(hass, "light.missing"), null);
+});
+
+test("with several units the suggested card is for the unit of the entity", () => {
+  const hass = fixture();
+  hass.devices.second = { id: "second" };
+  hass.entities["climate.second"] = { entity_id: "climate.second", platform: "flexit_bacnet", device_id: "second" };
+  assert.deepEqual(suggestion(hass, "climate.second"), { config: { type: "custom:flexit-nordic-card", device_id: "second" } });
+  assert.deepEqual(suggestion(hass, "climate.flexit_nordic"), { config: { type: "custom:flexit-nordic-card", device_id: DEVICE } });
 });

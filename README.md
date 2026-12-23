@@ -33,7 +33,8 @@ With [HACS](https://hacs.xyz): open the menu → *Custom repositories*, add the 
 By hand: copy `flexit-nordic-card.js` from the latest release to `config/www/` and add
 `/local/flexit-nordic-card.js` as a *JavaScript module* in *Settings → Dashboards → Resources*.
 
-Then add the card *Flexit Nordic* to a dashboard, or in YAML:
+Then add the card *Flexit Nordic* to a dashboard. Home Assistant 2026.6 or newer also suggests it, under *Community*,
+when you pick an entity of your unit. In YAML:
 
 ```yaml
 type: custom:flexit-nordic-card

@@ -428,6 +428,16 @@ test("Home Assistant gets the form of the editor in the language of the page", a
   assert.deepEqual(labels, ["Centrala", "Unit"]);
 });
 
+test("Home Assistant can ask which entities the card is for", async () => {
+  await show();
+  const suggested = await page.evaluate(() => {
+    const { hass } = document.querySelector("flexit-nordic-card") as HTMLElement & { hass: { entities: object } };
+    const [card] = (window as unknown as { customCards: { type: string; getEntitySuggestion(hass: object, id: string): unknown }[] }).customCards;
+    return [card!.type, card!.getEntitySuggestion(hass, "climate.flexit_nordic"), card!.getEntitySuggestion(hass, "switch.damper")];
+  });
+  assert.deepEqual(suggested, ["flexit-nordic-card", { config: { type: "custom:flexit-nordic-card" } }, null]);
+});
+
 test("show_settings and read_only remove the settings with their button", async () => {
   for (const options of [{ show_settings: false }, { hide: ["settings"] }, { read_only: true }, { scene: "offline" }] satisfies Show[]) {
     await show(options);

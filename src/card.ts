@@ -3,7 +3,7 @@ import { live } from "lit/directives/live.js";
 import "./chart.ts";
 import { drawing } from "./draw/index.ts";
 import { CONFIRM_MS, Drafts } from "./drafts.ts";
-import { findEntities, pickDevice, type EntityMap, type Key } from "./entities.ts";
+import { findEntities, pickDevice, suggestion, type EntityMap, type Key } from "./entities.ts";
 import { form } from "./form.ts";
 import { texts, type TextKey, type Texts } from "./localize.ts";
 import { intake, type Intake, type Position } from "./intake.ts";
@@ -506,4 +506,5 @@ const registry = window as unknown as { customCards?: object[] };
   type: NAME,
   name: "Flexit Nordic",
   description: "Cross-section of a Flexit Nordic ventilation unit with its state and modes",
+  getEntitySuggestion: suggestion,
 });
