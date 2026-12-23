@@ -48,6 +48,29 @@ power_entity: sensor.my_smart_plug_power
 Any `sensor` in W or kW will do. Without it the card works the same and only leaves the power consumption out.
 The pictures here show a card with such a meter.
 
+## Settings
+
+The button *Settings* at the bottom of the card unfolds everything that the integration lets you change in the unit:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rybickipiotr/flexit-nordic-card/main/docs/images/settings.png">
+  <img src="https://raw.githubusercontent.com/rybickipiotr/flexit-nordic-card/main/docs/images/settings-light.png" alt="The settings of a Nordic S7">
+</picture>
+
+- **Temperature**: the setpoint of the current mode, *Home* or *Away*
+- **Fans**: the speed of the supply and the extract fan in every mode
+- **Fireplace**: how long the mode lasts
+- **Humidity**: dehumidification above a setpoint, separately for *Home*, *Away* and *High*, with its delay and longest time
+- **Rapid humidity rise**: dehumidification when the humidity goes up quickly, for example during a shower
+- **Free cooling**: cooling with the air from outside, with its temperatures
+- **Heater**: on or off
+
+The limits and the steps come from the integration, and a change is sent to the unit a second after the last tap. What
+your unit does not have is left out. The settings of the humidity, the rapid humidity rise and the free cooling are only
+now being added to the integration, so a current release of Home Assistant may still lack them.
+
+To hide the settings, use `show_settings: false`.
+
 ## Options
 
 All of them are optional, and all but `entities` and `show_settings` are in the editor of the card.
