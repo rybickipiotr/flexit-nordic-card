@@ -16,7 +16,7 @@ function bars(options: FixtureOptions = {}, config: CardConfig = {}) {
   return Object.fromEntries(list.map((item) => [item.key, { ...item, note: plain(item.note) }]));
 }
 
-/** The filter after so many hours; its period of 12 months is 8784 h, which is 366 days. */
+/** The filter after so many hours; the unit has a period of 8784 h, which is 366 days. */
 const filterAfter = (hours: number, config: CardConfig = {}) =>
   bars({ set: { air_filter_operating_time: String(hours) } }, config).filter!;
 const daysLeft = (days: number, config: CardConfig = {}) => filterAfter(8784 - days * 24, config);
@@ -36,10 +36,32 @@ test("shows the time in use in days and hours", () => {
   assert.equal(bars({ language: "en" }).filter!.note, "In use for 251 days 8 hr of 366 days");
 });
 
-test("the filter period is an option", () => {
+test("the filter period comes from the unit", () => {
+  const { filter } = bars({ set: { air_filter_exchange_interval: "6588" } });
+  assert.equal(filter!.value, "8%");
+  assert.match(filter!.note!, /z 274 dni 12 godz\.$/);
+});
+
+test("the filter period may be in another unit of time", () => {
+  const { filter } = bars({ set: { air_filter_exchange_interval: "366" }, units: { air_filter_exchange_interval: "d" } });
+  assert.equal(filter!.value, "31%");
+});
+
+test("the option replaces the filter period of the unit", () => {
   const { filter } = bars({}, { filter_months: 9 });
   assert.equal(filter!.value, "8%");
   assert.match(filter!.note!, /z 274 dni 12 godz\.$/);
+  assert.equal(bars({}, { filter_months: 0 }).filter!.value, "31%");
+});
+
+test("the filter period is Flexit's standard half a year when the unit does not tell it", () => {
+  for (const interval of [null, "unknown", "0"]) {
+    const set = { air_filter_operating_time: "1095", air_filter_exchange_interval: interval };
+    const { filter } = bars({ set });
+    assert.equal(filter!.value, "75%");
+    assert.match(filter!.note!, /z 182 dni 12 godz\.$/);
+    assert.equal(bars({ set }, { filter_months: 12 }).filter!.value, "88%");
+  }
 });
 
 test("a new filter is full and a used one empty, like a battery", () => {

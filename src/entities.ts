@@ -23,6 +23,7 @@ export const KEYS = {
   freeCooling: ["binary_sensor", "free_cooling_active"],
   freeCoolingTarget: ["number", "free_cooling_extract_air_setpoint"],
   filterHours: ["sensor", "air_filter_operating_time"],
+  filterPeriod: ["sensor", "air_filter_exchange_interval"],
   filterDirty: ["binary_sensor", "air_filter_polluted"],
   plantState: ["sensor", "plant_state"],
   hood: ["switch", "cooker_hood_mode"],

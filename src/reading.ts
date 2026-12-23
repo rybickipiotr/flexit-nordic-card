@@ -42,6 +42,8 @@ export interface Reading {
   freeCooling: boolean;
   freeCoolingTarget?: Temperature;
   filterHours?: number;
+  /** In hours, as set in the unit. */
+  filterPeriod?: number;
   filterDirty: boolean;
   plantState?: string;
   plantText?: string;
@@ -49,6 +51,9 @@ export interface Reading {
   fireplaceFans: FanSetpoints;
   powerW?: number;
 }
+
+/** Home Assistant lets the user choose the unit of a duration. */
+const HOURS: Record<string, number> = { s: 1 / 3600, min: 1 / 60, h: 1, d: 24, w: 168 };
 
 export function read(hass: Hass, map: EntityMap, config: Pick<CardConfig, "power_entity">): Reading {
   const state = (entityId: string | undefined) => {
@@ -60,6 +65,10 @@ export function read(hass: Hass, map: EntityMap, config: Pick<CardConfig, "power
     return Number.isFinite(value) ? value : undefined;
   };
   const unit = (entityId: string | undefined) => state(entityId)?.attributes.unit_of_measurement;
+  const hours = (entityId: string | undefined) => {
+    const value = number(entityId);
+    return value === undefined ? undefined : value * (HOURS[String(unit(entityId))] ?? 1);
+  };
   const isOn = (key: Key) => state(map[key])?.state === "on";
 
   const temperature = (key: Key): Temperature | undefined => {
@@ -114,6 +123,7 @@ export function read(hass: Hass, map: EntityMap, config: Pick<CardConfig, "power
     freeCooling: isOn("freeCooling"),
     freeCoolingTarget: temperature("freeCoolingTarget"),
     filterHours: number(map.filterHours),
+    filterPeriod: hours(map.filterPeriod),
     filterDirty: isOn("filterDirty"),
     plantState: plant?.state,
     plantText: plant && hass.formatEntityState(plant),

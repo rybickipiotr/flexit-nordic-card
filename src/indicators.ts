@@ -42,8 +42,12 @@ export interface Indicator {
 
 const HOURS_PER_MONTH = 732;
 
-function filterPeriod({ filter_months: months }: CardConfig): number {
-  return (months && months > 0 ? months : 12) * HOURS_PER_MONTH;
+/** The standard of Flexit, half a year. */
+const FILTER_PERIOD = 4380;
+
+function filterPeriod({ filterPeriod: period }: Reading, { filter_months: months }: CardConfig): number {
+  if (months && months > 0) return months * HOURS_PER_MONTH;
+  return period && period > 0 ? period : FILTER_PERIOD;
 }
 
 export function filterLimits(config: CardConfig): { warning: number; alert: number } {
@@ -98,8 +102,9 @@ function humidityScale({ percent, tone }: Level, config: CardConfig): Scale {
   return { zones, limits: numbers, at };
 }
 
-export function levels({ humidity, filterHours }: Reading, config: CardConfig): Levels {
-  const period = filterPeriod(config);
+export function levels(r: Reading, config: CardConfig): Levels {
+  const { humidity, filterHours } = r;
+  const period = filterPeriod(r, config);
   const left = filterHours === undefined ? undefined : period - filterHours;
   return {
     humidity: humidity === undefined ? undefined : { percent: humidity, tone: humidityTone(humidity, config) },
@@ -124,7 +129,7 @@ export function indicators(r: Reading, config: CardConfig, x: Texts): Indicator[
     });
   }
   if (filter) {
-    const period = filterPeriod(config);
+    const period = filterPeriod(r, config);
     const used = r.filterHours!;
     list.push({
       key: "filter",

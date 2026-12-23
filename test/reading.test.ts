@@ -21,6 +21,7 @@ test("reads the unit as it is", () => {
   assert.equal(r.rotor, 5);
   assert.equal(r.humidity, 49);
   assert.equal(r.filterHours, 6032);
+  assert.equal(r.filterPeriod, 8784);
   assert.equal(r.plantState, "normal_operation");
   assert.equal(r.plantText, "Normalna praca");
   assert.deepEqual(r.fireplaceFans, { supply: 80, extract: 70 });

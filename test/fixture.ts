@@ -37,6 +37,7 @@ const ENTITIES: [entity_id: string, translation_key: string, state: string, unit
 
 /** Entities that are proposed for Home Assistant, but not part of a release yet. */
 const NEW_ENTITIES: typeof ENTITIES = [
+  ["sensor.flexit_nordic_okres_filtra", "air_filter_exchange_interval", "8784.0", "h"],
   ["sensor.flexit_nordic_stan_centrali", "plant_state", "normal_operation"],
   ["sensor.flexit_nordic_wilgotnosc_zadana", "humidity_setpoint", "80.0", "%"],
   ["switch.flexit_nordic_osuszanie", "dehumidification_setpoint_control", "on"],
@@ -82,6 +83,8 @@ export interface FixtureOptions {
   upstreamOnly?: boolean;
   /** States by translation key; null removes the entity. */
   set?: Record<string, string | null>;
+  /** Units by translation key, as changed by the user in Home Assistant. */
+  units?: Record<string, string>;
   climate?: Record<string, unknown>;
   model_id?: string;
 }
@@ -98,13 +101,14 @@ export function fixture(options: FixtureOptions = {}): Hass {
     ...(options.upstreamOnly ? [] : NEW_ENTITIES),
   ]) {
     const state = options.set?.[translation_key] ?? initial;
+    const shownUnit = options.units?.[translation_key] ?? unit;
     if (options.set?.[translation_key] === null) continue;
     entities[entity_id] = { entity_id, translation_key, platform: "flexit_bacnet", device_id: DEVICE };
     states[entity_id] = {
       entity_id,
       state,
       attributes: {
-        ...(unit && { unit_of_measurement: unit }),
+        ...(shownUnit && { unit_of_measurement: shownUnit }),
         ...(range && { min: range[0], max: range[1], step: range[2] }),
         ...(entity_id.startsWith("select.") && { options: Object.keys(OPTIONS) }),
       },

@@ -45,6 +45,7 @@ export interface CardConfig {
   entities?: Record<string, string>;
   /** Power of the whole unit, from a meter outside the integration; nothing is shown without it. */
   power_entity?: string;
+  /** Replaces the period after which the unit wants new filters; half a year when neither tells it. */
   filter_months?: number;
   /** The filter is green while more days than this are left, 30 by default. */
   filter_warning_days?: number;
