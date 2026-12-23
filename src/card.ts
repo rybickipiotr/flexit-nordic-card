@@ -81,7 +81,9 @@ class FlexitNordicCard extends LitElement {
     this.visible = false;
   }
 
-  setConfig(config: CardConfig): void {
+  setConfig(given: CardConfig): void {
+    // An option without a value, as in "filter_months:", means the default.
+    const config: CardConfig = Object.fromEntries(Object.entries(given).filter(([, value]) => value !== null && (value as unknown) !== ""));
     if (config.orientation && !["auto", "left", "right"].includes(config.orientation)) {
       throw new Error("orientation must be auto, left or right");
     }
@@ -142,6 +144,7 @@ class FlexitNordicCard extends LitElement {
       before.entities !== now.entities ||
       before.devices !== now.devices ||
       before.locale !== now.locale ||
+      before.themes !== now.themes ||
       before.formatEntityState !== now.formatEntityState ||
       this.watched.some((id) => before.states[id] !== now.states[id])
     );

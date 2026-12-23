@@ -727,3 +727,97 @@ test("without any history the card has no chart and no error", async () => {
   await drawn();
   assert.equal(await chart().locator(".strip").count(), 0);
 });
+
+/** A finger that touches the chart at a part of its width, as the browser reports it. */
+const touch = (types: string[], part: number) => slider().evaluate((plot, [names, at]) => {
+  const { left, top, width } = plot.getBoundingClientRect();
+  for (const type of names) {
+    plot.dispatchEvent(new PointerEvent(type, {
+      pointerType: "touch", clientX: left + width * at, clientY: top + 20, bubbles: type !== "pointerleave", composed: true,
+    }));
+  }
+}, [types, part] as const);
+
+test("a touch leaves the values until the next one elsewhere, and scrolling the page leaves nothing", async () => {
+  await show();
+  await drawn();
+  const now = await reads();
+  await touch(["pointerdown", "pointermove", "pointerup", "pointerleave"], 0.5);
+  assert.notEqual(await reads(), now);
+  await card().locator("h2").dispatchEvent("pointerdown", { pointerType: "touch", bubbles: true, composed: true });
+  assert.equal(await reads(), now);
+  await touch(["pointerdown", "pointermove", "pointercancel", "pointerleave"], 0.5);
+  assert.equal(await reads(), now);
+});
+
+test("a time that is older than a day is no longer read", async () => {
+  await show();
+  await drawn();
+  const now = await reads();
+  await touch(["pointerdown", "pointerup", "pointerleave"], 0.001);
+  assert.notEqual(await reads(), now);
+  await page.clock.fastForward(6 * 60_000);
+  await page.waitForFunction(() => preview.asked.length === 2);
+  await page.waitForTimeout(20);
+  assert.equal(await reads(), now);
+});
+
+test("the chart goes on loading after the card was moved to another view and back", async () => {
+  await show();
+  await drawn();
+  await page.evaluate(() => {
+    const main = document.querySelector("main")!;
+    const element = main.firstChild!;
+    element.remove();
+    main.append(element);
+  });
+  await page.waitForFunction(() => !document.querySelector("flexit-nordic-card")!.hasAttribute("paused"));
+  await page.clock.fastForward(5 * 60_000 + 1000);
+  await page.waitForFunction(() => preview.asked.length === 2);
+});
+
+test("the lines of one unit are not shown for another", async () => {
+  await show();
+  await drawn();
+  await page.evaluate(async () => {
+    preview.history = "error";
+    const element = document.querySelector("flexit-nordic-card") as HTMLElement & { setConfig(config: object): void; updateComplete: Promise<unknown> };
+    element.setConfig({ entities: { outside: "sensor.other" } });
+    await element.updateComplete;
+  });
+  await chart().locator("path").first().waitFor({ state: "detached" });
+  await page.evaluate(() => { preview.history = "day"; });
+});
+
+test("without a chart there is no gap in its place", async () => {
+  await page.evaluate(() => { preview.history = "nothing"; });
+  await show();
+  await page.waitForFunction(() => preview.asked.length === 1);
+  await chart().waitFor({ state: "hidden" });
+  assert.equal(await chart().evaluate((element) => getComputedStyle(element).display), "none");
+  await page.evaluate(() => { preview.history = "day"; });
+});
+
+test("the chart follows a change of the theme at once", async () => {
+  await show();
+  await drawn();
+  assert.equal(await chart().locator("section.dark").count(), 1);
+  await page.evaluate(async () => {
+    const element = document.querySelector("flexit-nordic-card") as HTMLElement & { hass: object; updateComplete: Promise<unknown> };
+    element.hass = { ...element.hass, themes: { darkMode: false } };
+    await element.updateComplete;
+  });
+  assert.equal(await chart().locator("section.dark").count(), 0);
+});
+
+test("an empty option means its default", async () => {
+  const empty = Object.fromEntries(["device_id", "orientation", "power_entity", "hide", "read_only", "filter_months", "filter_warning_days",
+    "filter_alert_days", "humidity_alert_below", "humidity_warning_above", "show_settings", "entities"].map((name) => [name, ""]));
+  for (const value of ["", null]) {
+    await show({ model: "S7 SW REL", ...Object.fromEntries(Object.keys(empty).map((name) => [name, value])) });
+    assert.equal(await button("Ustawienia").count(), 1);
+    assert.match(await text(), /Filtr\s+31\s?%/);
+    const x = (name: string) => card().locator("svg text", { hasText: name }).first().evaluate((label) => label.getBoundingClientRect().left);
+    assert.ok(await x("Czerpnia") < await x("Nawiew"), "the model says that it is a left-hand unit");
+  }
+});

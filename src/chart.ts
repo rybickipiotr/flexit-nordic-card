@@ -50,6 +50,10 @@ class FlexitNordicCardChart extends LitElement {
   private next = 0;
   private timer?: ReturnType<typeof setTimeout>;
   private readonly wake = () => this.requestUpdate();
+  /** A finger does not leave the chart like a mouse does, and a drag does not focus it, so there is nothing to blur. */
+  private readonly touched = (event: Event) => {
+    if (this.cursor !== undefined && !event.composedPath().includes(this.renderRoot.querySelector(".plot")!)) this.clear();
+  };
 
   constructor() {
     super();
@@ -60,16 +64,26 @@ class FlexitNordicCardChart extends LitElement {
   override connectedCallback(): void {
     super.connectedCallback();
     document.addEventListener("visibilitychange", this.wake);
+    window.addEventListener("pointerdown", this.touched, true);
     this.wake();
+    this.schedule();
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     document.removeEventListener("visibilitychange", this.wake);
+    window.removeEventListener("pointerdown", this.touched, true);
     clearTimeout(this.timer);
   }
 
+  private schedule(): void {
+    clearTimeout(this.timer);
+    if (this.isConnected && this.next && this.next !== Infinity) this.timer = setTimeout(this.wake, this.next - Date.now());
+  }
+
   protected override updated(): void {
+    // An empty element would still take its gap in the card.
+    this.hidden = this.failed;
     const { map, hass } = this;
     if (!hass || !map || !this.active || document.hidden || !this.isConnected) return;
     const ids = [...AIR, "plantState" as const].flatMap((key) => map[key] ?? []);
@@ -79,6 +93,11 @@ class FlexitNordicCardChart extends LitElement {
 
   private async load(hass: Hass, map: EntityMap, ids: string[]): Promise<void> {
     const key = ids.join();
+    if (key !== this.loaded) {
+      this.day = undefined;
+      this.failed = false;
+      this.clear();
+    }
     this.loaded = key;
     this.next = Infinity;
     const end = Date.now();
@@ -97,14 +116,15 @@ class FlexitNordicCardChart extends LitElement {
       // Meanwhile the card may have got another unit.
       if (key !== this.loaded) return;
       this.day = prepare(raw, map, start, end);
+      if (this.cursor !== undefined && this.cursor < start) this.clear();
     } catch {
+      if (key !== this.loaded) return;
       // What was loaded before is still true.
       wait = RETRY_MS;
     }
     this.failed = !this.day;
     this.next = Date.now() + wait;
-    clearTimeout(this.timer);
-    if (this.isConnected) this.timer = setTimeout(this.wake, wait);
+    this.schedule();
   }
 
   protected override render() {
@@ -135,7 +155,7 @@ class FlexitNordicCardChart extends LitElement {
           class="plot" role="slider" tabindex="0" aria-label=${x.t("chart.name")} aria-valuemin="0" aria-valuemax="1440"
           aria-valuenow=${cursor === undefined || !day ? 1440 : Math.round((cursor - day.start) / MINUTE)}
           aria-valuetext=${[when, ...reads.map(({ name, text }) => `${name} ${text}`)].filter(Boolean).join(", ")}
-          @pointerdown=${this.point} @pointermove=${this.point} @pointerleave=${this.leave} @keydown=${this.press} @blur=${this.clear}
+          @pointerdown=${this.point} @pointermove=${this.point} @pointerleave=${this.leave} @pointercancel=${this.clear} @keydown=${this.press} @blur=${this.clear}
         >
           ${day
             ? html`${day.axis.ticks.map((tick) => html`<div class="tick" style="top:${height(tick)}%"><span>${x.n(tick)}°</span></div>`)}
@@ -179,7 +199,7 @@ class FlexitNordicCardChart extends LitElement {
     if (this.day) this.read(this.day.start + ((event.clientX - left) / width) * DAY);
   }
 
-  /** After a touch the values stay, because the finger was in the way. */
+  /** After a touch the values stay until the next one elsewhere, because the finger was in the way. */
   private leave(event: PointerEvent): void {
     if (event.pointerType === "mouse") this.clear();
   }
@@ -211,6 +231,7 @@ class FlexitNordicCardChart extends LitElement {
 
   static override styles = css`
     :host { display: block; }
+    :host([hidden]) { display: none; }
     section {
       --outside: #257de0;
       --supply: #ec4647;

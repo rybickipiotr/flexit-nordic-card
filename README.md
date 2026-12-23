@@ -6,8 +6,8 @@ A Home Assistant card for Flexit Nordic and EcoNordic ventilation units connecte
 Unofficial: not made, endorsed or supported by Flexit.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/card.png">
-  <img src="docs/images/card-light.png" alt="The card with a Nordic S7">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rybickipiotr/flexit-nordic-card/main/docs/images/card.png">
+  <img src="https://raw.githubusercontent.com/rybickipiotr/flexit-nordic-card/main/docs/images/card-light.png" alt="The card with a Nordic S7">
 </picture>
 
 - a cross-section of your unit with the temperatures, the fans, the rotor, the heater, the filter and the humidity;
@@ -17,7 +17,7 @@ Unofficial: not made, endorsed or supported by Flexit.
 - the temperatures and the states of the unit in the last 24 hours
 - light and dark themes, phones, English and Polish
 
-<img src="docs/images/phone.png" alt="The card on a phone" width="300">
+<img src="https://raw.githubusercontent.com/rybickipiotr/flexit-nordic-card/main/docs/images/phone.png" alt="The card on a phone" width="300">
 
 ## Installation
 
@@ -40,7 +40,7 @@ All of them are optional, and all but `entities` and `show_settings` are in the 
 | Option | Default | |
 |---|---|---|
 | `device_id` | the only unit | needed only with several units |
-| `orientation` | `auto` | side of the outdoor ducts: `auto` (from the model), `left`, `right` |
+| `orientation` | `auto` | left- or right-hand version of the unit: `auto` (from the model), `left`, `right` |
 | `power_entity` | – | a power sensor, for example of a smart plug; without it the card shows no power consumption |
 | `hide` | – | a list of sections: `drawing`, `status`, `modes`, `indicators`, `chart`, `settings` |
 | `show_settings` | `true` | `false` is the same as `settings` in `hide` |
@@ -50,18 +50,20 @@ All of them are optional, and all but `entities` and `show_settings` are in the 
 | `humidity_alert_below`, `humidity_warning_below`, `humidity_warning_above`, `humidity_alert_above` | `20`, `30`, `50`, `60` | limits of the colours of the humidity, in percent |
 | `entities` | – | replaces single entities, by the names from `KEYS` in [`src/entities.ts`](src/entities.ts) |
 
-What your unit or your version of Home Assistant does not report is left out. The reason why the unit works as it
-does, the humidity setpoints, free cooling and the filter period need entities that older versions do not have.
+What your unit or your version of Home Assistant does not report is left out. The entities for the state of the unit
+(why it works as it does, and the strip below the chart), the humidity setpoints, free cooling and the filter period are
+only now being added to the integration, so a current release of Home Assistant may still lack them. The pictures here
+show a card that has them all.
 
 ## Models
 
 | Model | Drawing |
 |---|---|
-| Nordic S2, S3, S4, S7 | <img src="docs/images/s7-left.png" alt="" width="260"> |
-| Nordic KS3 | <img src="docs/images/ks3.png" alt="" width="260"> |
-| Nordic CL2, CL3, CL4 | <img src="docs/images/cl4.png" alt="" width="260"> |
-| Nordic L6 | <img src="docs/images/l6.png" alt="" width="260"> |
-| EcoNordic W4, WH4, WH4 XL | <img src="docs/images/wh4.png" alt="" width="260"> |
+| Nordic S2, S3, S4, S7 | <img src="https://raw.githubusercontent.com/rybickipiotr/flexit-nordic-card/main/docs/images/s7-left.png" alt="" width="260"> |
+| Nordic KS3 | <img src="https://raw.githubusercontent.com/rybickipiotr/flexit-nordic-card/main/docs/images/ks3.png" alt="" width="260"> |
+| Nordic CL2, CL3, CL4 | <img src="https://raw.githubusercontent.com/rybickipiotr/flexit-nordic-card/main/docs/images/cl4.png" alt="" width="260"> |
+| Nordic L6 | <img src="https://raw.githubusercontent.com/rybickipiotr/flexit-nordic-card/main/docs/images/l6.png" alt="" width="260"> |
+| EcoNordic W4, WH4, WH4 XL | <img src="https://raw.githubusercontent.com/rybickipiotr/flexit-nordic-card/main/docs/images/wh4.png" alt="" width="260"> |
 
 Tried only on a real right-hand Nordic S7. The other drawings follow the installation instructions, so please report
 what differs from your unit. The way of the air inside is simplified. An L6 can be placed both ways and does not tell
@@ -88,4 +90,4 @@ npm run images        # pictures of this page
 ```
 
 `dev/index.html` shows the card without Home Assistant, after `npm run build:dev`. To release, publish a release on
-GitHub; a workflow builds the card and attaches it.
+GitHub; a workflow builds the card, attaches it and checks the repository for HACS.
