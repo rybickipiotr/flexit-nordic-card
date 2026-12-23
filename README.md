@@ -1,20 +1,80 @@
 # Flexit Nordic card
 
-Home Assistant card for Flexit Nordic ventilation units connected with the
-built-in [Flexit Nordic (BACnet)](https://www.home-assistant.io/integrations/flexit_bacnet)
-integration. Unofficial: not made or endorsed by Flexit.
+A Home Assistant card for Flexit Nordic and EcoNordic ventilation units connected with the built-in
+[Flexit Nordic (BACnet)](https://www.home-assistant.io/integrations/flexit_bacnet) integration.
 
-Work in progress.
+Unofficial: not made, endorsed or supported by Flexit.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/card.png">
+  <img src="docs/images/card-light.png" alt="The card with a Nordic S7">
+</picture>
+
+- a cross-section of your unit with the temperatures, the fans, the rotor, the heater, the filter and the humidity;
+  the card finds the unit and picks the drawing by its model and side, without any configuration
+- what the unit does now and why
+- the modes, and all the settings of the unit behind a button
+- the temperatures and the states of the unit in the last 24 hours
+- light and dark themes, phones, English and Polish
+
+<img src="docs/images/phone.png" alt="The card on a phone" width="300">
+
+## Installation
+
+With [HACS](https://hacs.xyz): open the menu → *Custom repositories*, add the address of this repository with the type
+*Dashboard*, then download *Flexit Nordic card*.
+
+By hand: copy `flexit-nordic-card.js` from the latest release to `config/www/` and add
+`/local/flexit-nordic-card.js` as a *JavaScript module* in *Settings → Dashboards → Resources*.
+
+Then add the card *Flexit Nordic* to a dashboard, or in YAML:
+
+```yaml
+type: custom:flexit-nordic-card
+```
+
+## Options
+
+All of them are optional, and all but `entities` and `show_settings` are in the editor of the card.
+
+| Option | Default | |
+|---|---|---|
+| `device_id` | the only unit | needed only with several units |
+| `orientation` | `auto` | side of the outdoor ducts: `auto` (from the model), `left`, `right` |
+| `power_entity` | – | a power sensor, for example of a smart plug; without it the card shows no power consumption |
+| `hide` | – | a list of sections: `drawing`, `status`, `modes`, `indicators`, `chart`, `settings` |
+| `show_settings` | `true` | `false` is the same as `settings` in `hide` |
+| `read_only` | `false` | hides everything that changes the unit |
+| `filter_months` | as set in the unit, otherwise 6 | time between the changes of the filter |
+| `filter_warning_days`, `filter_alert_days` | `30`, `0` | the filter turns yellow and red when no more days than this are left |
+| `humidity_alert_below`, `humidity_warning_below`, `humidity_warning_above`, `humidity_alert_above` | `20`, `30`, `50`, `60` | limits of the colours of the humidity, in percent |
+| `entities` | – | replaces single entities, by the names from `KEYS` in [`src/entities.ts`](src/entities.ts) |
+
+What your unit or your version of Home Assistant does not report is left out. The reason why the unit works as it
+does, the humidity setpoints, free cooling and the filter period need entities that older versions do not have.
+
+## Models
+
+| Model | Drawing |
+|---|---|
+| Nordic S2, S3, S4, S7 | <img src="docs/images/s7-left.png" alt="" width="260"> |
+| Nordic KS3 | <img src="docs/images/ks3.png" alt="" width="260"> |
+| Nordic CL2, CL3, CL4 | <img src="docs/images/cl4.png" alt="" width="260"> |
+| Nordic L6 | <img src="docs/images/l6.png" alt="" width="260"> |
+| EcoNordic W4, WH4, WH4 XL | <img src="docs/images/wh4.png" alt="" width="260"> |
+
+Tried only on a real right-hand Nordic S7. The other drawings follow the installation instructions, so please report
+what differs from your unit. The way of the air inside is simplified. An L6 can be placed both ways and does not tell
+which, so it may need `orientation`. A unit that the card does not know gets a general diagram of the four air streams.
 
 ## Languages
 
-The card speaks the language that the user has chosen in Home Assistant. The
-texts are in `src/translations/<language>.json`, English is the source, and what
-a translation lacks is shown in English. A state of the unit that the card does
-not know is shown with the name from the integration.
+The card speaks the language that the user has chosen in Home Assistant. The texts are in
+`src/translations/<language>.json`, English is the source, and what a translation lacks is shown in English. A state
+of the unit that the card does not know is shown with the name from the integration.
 
-To add a language, copy `en.json`, translate it and name it in `LANGUAGES` in
-`src/localize.ts`. `npm test` checks the keys and the placeholders.
+To add a language, copy `en.json`, translate it and name it in `LANGUAGES` in `src/localize.ts`. `npm test` checks the
+keys and the placeholders.
 
 ## Development
 
@@ -24,4 +84,8 @@ npm test              # logic
 npm run typecheck
 npm run build         # dist/flexit-nordic-card.js
 npm run test:browser  # rendering, needs Chromium for playwright-core
+npm run images        # pictures of this page
 ```
+
+`dev/index.html` shows the card without Home Assistant, after `npm run build:dev`. To release, publish a release on
+GitHub; a workflow builds the card and attaches it.
