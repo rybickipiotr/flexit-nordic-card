@@ -16,13 +16,15 @@ Unofficial: not made, endorsed or supported by Flexit.
 
 - a cross-section of your unit with the temperatures, the fans, the rotor, the heater, the filter and the humidity;
   the card finds the unit and picks the drawing by its model and side, without any configuration
-- what the unit does now and why
+- what the unit does now and why (from Home Assistant 2027.1)
 - the modes, and all the settings of the unit behind a button
 - [charts of the last 24 hours](#last-24-hours) behind a button: the temperatures, the power of the heater, the states of
   the unit, the speeds of the fans and the rotor, and the humidity
 - if you have them: the [power consumption](#power-consumption-optional-needs-a-separate-meter) from your own meter, and
   a choice of [where the outdoor air comes from](#air-intake-optional-needs-your-own-valve)
 - light and dark themes, a layout that fits a phone screen, English and Polish
+
+How much of it you get depends on the [version of Home Assistant](#version-of-home-assistant).
 
 <img src="https://raw.githubusercontent.com/rybickipiotr/flexit-nordic-card/main/docs/images/phone.png" alt="The card on a phone" width="300">
 
@@ -51,6 +53,21 @@ The humidity of the extract air:
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rybickipiotr/flexit-nordic-card/main/docs/images/humidity.png">
   <img src="https://raw.githubusercontent.com/rybickipiotr/flexit-nordic-card/main/docs/images/humidity-light.png" alt="The humidity of the extract air in the same 24 hours, read at the same time">
 </picture>
+
+## Version of Home Assistant
+
+The card shows what the Flexit Nordic (BACnet) integration reports, and leaves out the rest. Some of the entities are only
+now being added to the integration, so a newer Home Assistant shows more on the same card:
+
+| Home Assistant | What the card shows |
+|---|---|
+| 2024.11 | the drawing, the modes, the filter, the charts of the temperatures, the heater and the speeds, and the settings of the temperature, the fans and the heater |
+| 2025.3 | also the mode of the cooker hood and the setting of how long the fireplace mode lasts |
+| 2026.11 | also the humidity of the extract air and its chart |
+| 2027.1, not released yet | also what the unit does and why, for example dehumidifying or deicing, and the coloured strip of these states below the temperatures |
+| in no version yet, still to be proposed | also the settings of the humidity, the rapid humidity rise and the free cooling, and the time between the changes of the filter as set in the unit; until then the card assumes 6 months, or your `filter_months` |
+
+The pictures here show a card that has all of it.
 
 ## Installation
 
@@ -135,8 +152,8 @@ The button *Settings* at the bottom of the card unfolds everything that the inte
 - **Heater**: whether the unit may heat the supply air when needed
 
 The limits and the steps come from the integration, and a change is sent to the unit a second after the last tap. What
-your unit does not have is left out. The settings of the humidity, the rapid humidity rise and the free cooling are only
-now being added to the integration, so a current release of Home Assistant may still lack them.
+your unit does not have is left out. The settings of the humidity, the rapid humidity rise and the free cooling are not in
+Home Assistant yet, see [Version of Home Assistant](#version-of-home-assistant).
 
 To hide the settings, use `show_settings: false`.
 
@@ -160,10 +177,7 @@ All of them are optional, and all but `entities` and `show_settings` are in the 
 | `humidity_alert_below`, `humidity_warning_below`, `humidity_warning_above`, `humidity_alert_above` | `20`, `30`, `50`, `60` | limits of the colours of the humidity, in percent |
 | `entities` | – | replaces single entities, by the names from `KEYS` in [`src/entities.ts`](src/entities.ts) |
 
-What your unit or your version of Home Assistant does not report is left out. The entities for the state of the unit
-(why it works as it does, and the coloured strip below the temperatures), the humidity setpoints, free cooling and the filter period are
-only now being added to the integration, so a current release of Home Assistant may still lack them. The pictures here
-show a card that has them all.
+What your unit or your [version of Home Assistant](#version-of-home-assistant) does not report is left out.
 
 ## Models
 
