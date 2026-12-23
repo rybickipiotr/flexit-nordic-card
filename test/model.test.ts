@@ -36,3 +36,9 @@ test("the orientation option settles the side of a unit that can be mounted eith
     model: "L6 SW",
   });
 });
+
+test("a cleared choice of the side means automatic", () => {
+  for (const empty of ["", null] as unknown as undefined[]) {
+    assert.equal(resolveUnit({ model_id: "S7 SW REL" }, empty).side, "left");
+  }
+});

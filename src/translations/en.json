@@ -115,6 +115,42 @@
     "yes": "Switch off",
     "no": "Cancel"
   },
+  "side": {
+    "auto": "Automatic",
+    "left": "Left",
+    "right": "Right"
+  },
+  "section": {
+    "drawing": "Drawing",
+    "status": "Status",
+    "modes": "Modes",
+    "indicators": "Humidity, filter and power",
+    "chart": "Last 24 hours",
+    "settings": "Settings"
+  },
+  "option": {
+    "device_id": "Unit",
+    "orientation": "Side of the ducts",
+    "power_entity": "Power meter",
+    "hide": "Hide",
+    "read_only": "Only show, without buttons that change the unit",
+    "filter_months": "Time between changes",
+    "filter_warning_days": "Yellow when fewer days are left than",
+    "filter_alert_days": "Red when fewer days are left than",
+    "humidity_alert_below": "Red below",
+    "humidity_warning_below": "Yellow below",
+    "humidity_warning_above": "Yellow above",
+    "humidity_alert_above": "Red above",
+    "months": "months",
+    "days": "days"
+  },
+  "hint": {
+    "device_id": "Needed only with several units.",
+    "orientation": "Empty: from the model. Needed for the L6, which can be placed both ways.",
+    "power_entity": "Empty: no power consumption on the card.",
+    "filter_months": "Empty: as set in the unit.",
+    "default": "Empty: {value}."
+  },
   "error": {
     "none": "No unit of the Flexit Nordic (BACnet) integration found.",
     "several": "There are several units. Choose one with the device_id option.",

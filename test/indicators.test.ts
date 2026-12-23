@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { findEntities } from "../src/entities.ts";
 import { texts } from "../src/localize.ts";
-import { indicators, levels } from "../src/indicators.ts";
+import { filterLimits, humidityLimits, indicators, levels } from "../src/indicators.ts";
 import { read } from "../src/reading.ts";
 import type { CardConfig } from "../src/types.ts";
 import { DEVICE, fixture, type FixtureOptions } from "./fixture.ts";
@@ -176,4 +176,12 @@ test("leaves out what the unit does not report", () => {
 test("formats large power in kilowatts", () => {
   assert.equal(texts("pl").watts(999), "999 W");
   assert.equal(texts("pl").watts(1250), "1,25 kW");
+});
+
+test("a field that was cleared in the editor means the default", () => {
+  for (const empty of [undefined, null] as unknown as undefined[]) {
+    const config = { filter_warning_days: empty, filter_alert_days: empty, filter_months: empty, humidity_alert_below: empty, humidity_warning_above: empty };
+    assert.deepEqual(filterLimits(config), filterLimits({}));
+    assert.deepEqual(humidityLimits(config), humidityLimits({}));
+  }
 });

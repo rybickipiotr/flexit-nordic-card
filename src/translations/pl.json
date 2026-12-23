@@ -115,6 +115,42 @@
     "yes": "Wyłącz wentylację",
     "no": "Anuluj"
   },
+  "side": {
+    "auto": "Automatycznie",
+    "left": "Lewa",
+    "right": "Prawa"
+  },
+  "section": {
+    "drawing": "Schemat",
+    "status": "Stan",
+    "modes": "Tryby",
+    "indicators": "Wilgotność, filtr i pobór prądu",
+    "chart": "Ostatnia doba",
+    "settings": "Ustawienia"
+  },
+  "option": {
+    "device_id": "Centrala",
+    "orientation": "Strona króćców",
+    "power_entity": "Licznik mocy",
+    "hide": "Ukryj",
+    "read_only": "Tylko podgląd, bez przycisków zmieniających pracę centrali",
+    "filter_months": "Czas między wymianami",
+    "filter_warning_days": "Żółty, gdy zostało mniej dni niż",
+    "filter_alert_days": "Czerwony, gdy zostało mniej dni niż",
+    "humidity_alert_below": "Czerwony poniżej",
+    "humidity_warning_below": "Żółty poniżej",
+    "humidity_warning_above": "Żółty powyżej",
+    "humidity_alert_above": "Czerwony powyżej",
+    "months": "mies.",
+    "days": "dni"
+  },
+  "hint": {
+    "device_id": "Potrzebna tylko przy kilku centralach.",
+    "orientation": "Puste: według modelu. Potrzebna dla L6, którą można ustawić w obie strony.",
+    "power_entity": "Puste: karta nie pokazuje poboru prądu.",
+    "filter_months": "Puste: tak jak ustawiono w centrali.",
+    "default": "Puste: {value}."
+  },
   "error": {
     "none": "Nie ma centrali z integracji Flexit Nordic (BACnet).",
     "several": "Jest kilka central. Wybierz jedną opcją device_id.",

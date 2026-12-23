@@ -38,8 +38,8 @@ test("no text in the files is unused", () => {
     const url = new URL(`../src/${directory}`, import.meta.url);
     return readdirSync(url).filter((name) => name.endsWith(".ts")).map((name) => readFileSync(new URL(name, url), "utf8"));
   }).join("\n");
-  // The keys of these sections are put together from a mode, an error or an air stream.
-  const composed = /^(mode|error|air)\./;
+  // The keys of these sections are put together from a mode, an error, an air stream or an option.
+  const composed = /^(mode|error|air|side|section|option)\./;
   const unused = Object.keys(file("en.json")).filter((key) => !composed.test(key) && !source.includes(`"${key}"`));
   assert.deepEqual(unused, []);
 });

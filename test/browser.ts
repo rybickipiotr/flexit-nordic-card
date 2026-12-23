@@ -340,8 +340,27 @@ for (const width of [320, 1200]) {
   });
 }
 
+test("the status of an offline unit cannot be hidden", async () => {
+  await show({ scene: "offline", hide: ["status"] });
+  assert.match(await text(), /Brak połączenia z centralą/);
+});
+
+test("Home Assistant gets the form of the editor in the language of the page", async () => {
+  const labels = await page.evaluate(() => {
+    const { getConfigForm } = customElements.get("flexit-nordic-card") as unknown as {
+      getConfigForm(): { schema: { name: string }[]; computeLabel(field: object): string };
+    };
+    return ["pl", "en"].map((language) => {
+      document.documentElement.lang = language;
+      const { schema, computeLabel } = getConfigForm();
+      return computeLabel(schema[0]!);
+    });
+  });
+  assert.deepEqual(labels, ["Centrala", "Unit"]);
+});
+
 test("show_settings and read_only remove the settings with their button", async () => {
-  for (const options of [{ show_settings: false }, { read_only: true }, { scene: "offline" }]) {
+  for (const options of [{ show_settings: false }, { hide: ["settings"] }, { read_only: true }, { scene: "offline" }] satisfies Show[]) {
     await show(options);
     assert.equal(await button("Ustawienia").count(), 0);
   }

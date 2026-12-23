@@ -4,6 +4,7 @@ import "./chart.ts";
 import { drawing } from "./draw/index.ts";
 import { CONFIRM_MS, Drafts } from "./drafts.ts";
 import { findEntities, pickDevice, type EntityMap, type Key } from "./entities.ts";
+import { form } from "./form.ts";
 import { texts, type TextKey, type Texts } from "./localize.ts";
 import { filterLimits, humidityLimits, indicators, levels, type Indicator, type Scale } from "./indicators.ts";
 import { resolveUnit } from "./model.ts";
@@ -104,6 +105,11 @@ class FlexitNordicCard extends LitElement {
     return {};
   }
 
+  /** Home Assistant builds the editor from this; it asks without telling the language, but puts it on the page. */
+  static getConfigForm() {
+    return form(document.documentElement.lang || navigator.language);
+  }
+
   getCardSize(): number {
     return 12;
   }
@@ -152,16 +158,17 @@ class FlexitNordicCard extends LitElement {
     }
 
     const map = findEntities(hass, device.id, config.entities);
-    const groups = config.read_only || config.show_settings === false ? [] : this.groups();
+    const shown = (section: Section) => !config.hide?.includes(section);
+    const groups = config.read_only || config.show_settings === false || !shown("settings") ? [] : this.groups();
     this.watched = [
       ...Object.values(map),
       ...groups.flatMap((group) => group.settings.map((setting) => setting.entity)),
       ...(config.power_entity ? [config.power_entity] : []),
     ];
     const r = read(hass, map, config);
-    const shown = (section: Section) => !config.hide?.includes(section);
     const side = [
-      shown("status") ? this.renderStatus(r, x) : nothing,
+      // Without this the card of an offline unit would be a mystery.
+      shown("status") || !r.online ? this.renderStatus(r, x) : nothing,
       shown("modes") && !config.read_only && r.online ? this.renderModes(r, map, x) : nothing,
       shown("indicators") ? this.renderIndicators(r, map, x) : nothing,
     ].filter((part) => part !== nothing);

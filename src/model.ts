@@ -57,7 +57,8 @@ export function resolveUnit(
   const model = device.model_id || MODELS[prefix] || prefix;
   const family = FAMILIES.find(([pattern]) => pattern.test(model))?.[1] ?? "neutral";
 
-  if (orientation !== "auto") return { family, side: orientation, sideKnown: true, model };
+  // The editor leaves an empty text when the choice is cleared.
+  if (orientation && orientation !== "auto") return { family, side: orientation, sideKnown: true, model };
   // REL and RER: rotor, electric heater, left or right.
   const side = /\bREL\b/.test(model) ? "left" : "right";
   return { family, side, sideKnown: family !== "attic", model };

@@ -37,7 +37,7 @@ export type Side = "left" | "right";
 
 export type Mode = "away" | "home" | "high" | "fireplace" | "hood" | "off";
 
-export const SECTIONS = ["drawing", "status", "modes", "indicators", "chart"] as const;
+export const SECTIONS = ["drawing", "status", "modes", "indicators", "chart", "settings"] as const;
 export type Section = (typeof SECTIONS)[number];
 
 export interface CardConfig {
@@ -62,7 +62,7 @@ export interface CardConfig {
   humidity_warning_above?: number;
   /** The humidity is red above this percentage, 60 by default. */
   humidity_alert_above?: number;
-  /** False removes the settings of the unit together with their button. */
+  /** False removes the settings of the unit together with their button, like hiding their section. */
   show_settings?: boolean;
   /** Hides everything that changes the unit: the modes and the settings. */
   read_only?: boolean;
