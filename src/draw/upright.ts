@@ -60,10 +60,11 @@ export function upright(side: Side, view: View): TemplateResult {
       ${rotor(r.rotor)}
       <path class="plate" d="M206 380L122 394V484H206Z"></path>${fan(164, 434, r.supplyFan)}
       <path class="plate" d="M494 226L582 240V330H494Z"></path>${fan(538, 282, r.exhaustFan)}
-      ${r.heaterW === undefined
+      ${r.heater === undefined
         ? nothing
-        : svg`<path class="coil case" d=${COIL}></path>
-            <path class="coil ${r.heaterW > 0 ? "hot" : ""}" d=${COIL}></path>`}
+        : svg`${r.heater === "heating" ? svg`<path class="glow" d=${COIL}></path>` : nothing}
+            <path class="coil case" d=${COIL}></path>
+            <path class="coil ${r.heater}" d=${COIL}></path>`}
       ${drawer(DUCT.extract)}${drawer(DUCT.outside)}
       ${r.rotor === undefined ? nothing : svg`<rect class="display" x="250" y="146" width="120" height="44" rx="4"></rect>`}
     </g>
@@ -88,12 +89,17 @@ export function upright(side: Side, view: View): TemplateResult {
           <text class="small wide" text-anchor=${m.end} x=${m.x(164)} y="224">RH</text>
           <text class="mid" text-anchor=${m.end} x=${m.x(164)} y="243">${x.p(r.humidity)}</text>
         </g>`)}
-      ${r.heaterW === undefined ? nothing : tappable(view, "heater", named(x.t("drawing.heater"), x.watts(r.heaterW)), svg`
-        ${m.area(44, 290, 196, 48)}<text class="small wide" text-anchor=${m.start} x=${m.x(122)} y="305">${x.t("drawing.heater")}</text>
-        <text class="mid" text-anchor=${m.start} x=${m.x(122)} y="323">${x.watts(r.heaterW)}</text>`)}
+      ${r.heaterW === undefined ? nothing : tappable(view, "heater", named(x.t("drawing.heater"), heaterText(view)), svg`
+        ${m.area(40, 288, 208, 52)}<text class="small wide" text-anchor=${m.start} x=${m.x(130)} y="305">${x.t("drawing.heater")}</text>
+        ${r.heater === "off"
+          ? svg`<text class="mid wide" text-anchor=${m.start} x=${m.x(130)} y="323">${x.t("drawing.heater_off")}</text>
+              <text class="mid narrow" text-anchor=${m.start} x=${m.x(130)} y="323">${x.t("drawing.heater_off_short")}</text>`
+          : svg`<text class="mid" text-anchor=${m.start} x=${m.x(130)} y="323">${x.watts(r.heaterW!)}</text>`}`)}
     </g>
   </svg>`;
 }
+
+const heaterText = ({ r, x }: View) => (r.heater === "off" ? x.t("drawing.heater_off") : x.watts(r.heaterW!));
 
 const filterName = ({ levels: { filter }, x }: View) => named(x.t("filter.supply"), filter ? x.p(filter.percent) : "");
 
@@ -127,7 +133,7 @@ function rotor(speed: number | undefined) {
     <circle r="98" fill="none" stroke="#7b848b" stroke-width="3"></circle>
     <circle r="62" fill="none" stroke="#7b848b" stroke-width="3"></circle>
     <path d=${SPOKES} stroke="#7b848b" stroke-width="4"></path>`;
-  return svg`<path d=${DRUM} fill="#9aa3aa"></path>
+  return svg`<path class="rotor" d=${DRUM} fill="#9aa3aa"></path>
     <g clip-path="url(#drum-shape)">
       <path d=${RIBS} stroke="#59626a" stroke-width="3" class=${ribs ? "roll" : ""} style=${ribs ? `animation-duration:${ribs}s` : ""}></path>
     </g>

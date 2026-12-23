@@ -115,12 +115,29 @@ for (const width of [320, 420, 760, 1200]) {
   });
 }
 
+test("the label of a heater that is switched off stays clear of the rotor", async () => {
+  for (const width of [320, 420, 1200]) {
+    for (const model of ["S7 SW RER", "S7 SW REL"]) {
+      await show({ width, model, scene: "heater_off" });
+      const gap = await card().evaluate((element) => {
+        const root = element.shadowRoot!;
+        const label = [...root.querySelectorAll("svg text")]
+          .find((item) => item.textContent!.startsWith("Wył") && item.getBoundingClientRect().width > 0)!.getBoundingClientRect();
+        const rotor = root.querySelector(".rotor")!.getBoundingClientRect();
+        return Math.max(rotor.left - label.right, label.left - rotor.right);
+      });
+      assert.ok(gap >= 4, `${width} px, ${model}: ${gap.toFixed(1)} px`);
+    }
+  }
+});
+
 test("takes screenshots", async () => {
   const shots: [string, Show][] = [
     ...(await page.evaluate(() => preview.scenes)).map((scene): [string, Show] => [scene, { scene }]),
     ["left-light", { scene: "shower", model: "S7 SW REL", theme: "light", language: "en" }],
     ["neutral", { model: "899999" }],
     ["phone", { width: 380, scene: "deicing" }],
+    ["phone-heater-off", { width: 320, scene: "heater_off", model: "S7 SW REL" }],
     ["phone-light", { width: 320, theme: "light", language: "en", scene: "fireplace" }],
   ];
   for (const [name, options] of shots) {

@@ -50,6 +50,21 @@ test("gives power in watts, whatever the unit of the entity", () => {
   assert.equal(meter("0.0431", "kW"), 43.1);
 });
 
+test("tells a heater that may heat from one that heats and one that is switched off", () => {
+  const heater = (electric_heater: string | null, electric_heater_power: string | null, flexit_bacnet = "fan_only") =>
+    reading({ set: { electric_heater, electric_heater_power, flexit_bacnet } }).heater;
+  assert.equal(heater("on", "0.0"), "ready");
+  assert.equal(heater("on", "0.8"), "heating");
+  assert.equal(heater("off", "0.0"), "off");
+  // It cannot heat while the whole unit is off.
+  assert.equal(heater("on", "0.0", "off"), "idle");
+  // Without an answer from the switch nothing can be said about it.
+  assert.equal(heater(null, "0.0"), "idle");
+  assert.equal(heater("unavailable", "0.0"), "idle");
+  assert.equal(heater(null, "0.8"), "heating");
+  assert.equal(heater("on", null), undefined);
+});
+
 test("an unavailable or missing value is absent, never zero", () => {
   const r = reading({
     set: {

@@ -39,6 +39,23 @@ test("shows the readings", () => {
   }
 });
 
+test("the heater is grey, warm or glowing", () => {
+  const heater = (electric_heater: string | null, electric_heater_power = "0.0") => {
+    const markup = draw({ set: { electric_heater, electric_heater_power } });
+    const text = labels(markup).map((label) => label.text);
+    return {
+      coil: markup.match(/class="coil (ready|heating|off|idle)"/)?.[1],
+      glows: markup.includes('class="glow"'),
+      text: ["Wyłączona", "0 W", "800 W"].filter((item) => text.includes(item)).join(),
+    };
+  };
+  assert.deepEqual(heater("on"), { coil: "ready", glows: false, text: "0 W" });
+  assert.deepEqual(heater("on", "0.8"), { coil: "heating", glows: true, text: "800 W" });
+  assert.deepEqual(heater("off"), { coil: "off", glows: false, text: "Wyłączona" });
+  assert.deepEqual(heater(null), { coil: "idle", glows: false, text: "0 W" });
+  assert.match(draw({ set: { electric_heater: "off" } }), /aria-label="Nagrzewnica Wyłączona"/);
+});
+
 test("a fan without a speed sensor shows its percentage and still turns", () => {
   const markup = draw({ set: { supply_air_fan_rpm: null, exhaust_air_fan_rpm: null } });
   assert.doesNotMatch(markup, /rpm|undefined|NaN/);

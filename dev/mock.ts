@@ -59,6 +59,7 @@ export const SCENES: Record<string, FixtureOptions> = {
     set: { plant_state: "alarm_protection", air_filter_polluted: "on", air_filter_operating_time: "9100",
       electric_heater_power: "1.25" },
   },
+  heater_off: { set: { electric_heater: "off" } },
   offline: { set: OFFLINE },
   upstream: { upstreamOnly: true },
 };

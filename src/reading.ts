@@ -33,6 +33,8 @@ export interface Reading {
   still: boolean;
   rotor?: number;
   heaterW?: number;
+  /** Ready may heat but does not at the moment; idle does not heat and there is no more to know. */
+  heater?: "off" | "idle" | "ready" | "heating";
   humidity?: number;
   humiditySetpoint?: number;
   dehumidificationMax?: number;
@@ -77,10 +79,19 @@ export function read(hass: Hass, map: EntityMap, config: Pick<CardConfig, "power
   const supplyFan = { percent: number(map.supplyFan), rpm: number(map.supplyRpm) };
   const exhaustFan = { percent: number(map.exhaustFan), rpm: number(map.exhaustRpm) };
   const plant = state(map.plantState);
+  const off = climate?.state === "off";
+  const heaterW = watts(map.heater);
+  const heater = (): Reading["heater"] => {
+    if (heaterW === undefined) return undefined;
+    if (heaterW > 0) return "heating";
+    const enabled = state(map.heaterSwitch)?.state;
+    if (enabled === "off") return "off";
+    return enabled === "on" && !off ? "ready" : "idle";
+  };
 
   return {
     online: climate !== undefined,
-    off: climate?.state === "off",
+    off,
     hood: ["on", "off"].includes(state(map.hood)?.state ?? "") ? isOn("hood") : undefined,
     preset,
     presets: (climate?.attributes.preset_modes as string[] | undefined) ?? [],
@@ -94,7 +105,8 @@ export function read(hass: Hass, map: EntityMap, config: Pick<CardConfig, "power
     exhaustFan,
     still: supplyFan.percent === 0 && exhaustFan.percent === 0,
     rotor: number(map.rotor),
-    heaterW: watts(map.heater),
+    heaterW,
+    heater: heater(),
     humidity: number(map.humidity),
     humiditySetpoint: isOn("humidityControl") ? number(map.humiditySetpoint) : undefined,
     dehumidificationMax: number(map.dehumidificationMax),

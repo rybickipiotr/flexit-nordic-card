@@ -106,7 +106,9 @@ export const styles = css`
   }
   .coil { stroke: #7b848b; stroke-width: 6; stroke-linecap: round; }
   .coil.case { stroke: #20252a; stroke-width: 11; }
-  .coil.hot { stroke: #ff7a3c; }
+  .coil.ready { stroke: #e58a63; }
+  .coil.heating { stroke: #ff5a1f; }
+  .glow { fill: none; stroke: #ff5a1f; stroke-width: 22; stroke-linecap: round; opacity: 0.55; animation: glow 1.5s ease-in-out infinite alternate; }
   .spin {
     transform-box: fill-box;
     transform-origin: center;
@@ -116,6 +118,7 @@ export const styles = css`
   svg g { -webkit-tap-highlight-color: transparent; }
   .tap { cursor: pointer; }
   .tap:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+  @keyframes glow { to { opacity: 0.2; } }
   @keyframes spin { to { transform: rotate(360deg); } }
   @keyframes flow { to { stroke-dashoffset: -28; } }
   @keyframes roll { to { transform: translateY(20px); } }

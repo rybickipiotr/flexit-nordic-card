@@ -98,6 +98,8 @@
     "rotor": "Rotor {speed}",
     "rotor_still": "Rotor stoi",
     "heater": "Nagrzewnica",
+    "heater_off": "Wyłączona",
+    "heater_off_short": "Wył.",
     "name": "Przekrój centrali wentylacyjnej",
     "unknown_model": "Model {model} jest nieznany, więc to schemat ogólny."
   },

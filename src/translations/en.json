@@ -98,6 +98,8 @@
     "rotor": "Rotor {speed}",
     "rotor_still": "Rotor off",
     "heater": "Heater",
+    "heater_off": "Off",
+    "heater_off_short": "Off",
     "name": "Cross-section of the ventilation unit",
     "unknown_model": "Model {model} is unknown, so this is a general diagram."
   },
