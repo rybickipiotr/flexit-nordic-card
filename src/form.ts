@@ -1,4 +1,5 @@
 import { filterLimits, humidityLimits } from "./indicators.ts";
+import { INTAKE_DOMAINS } from "./intake.ts";
 import { texts, type TextKey } from "./localize.ts";
 import { SECTIONS } from "./types.ts";
 
@@ -29,6 +30,9 @@ export function form(language: string) {
     device_id: x.t("hint.device_id"),
     orientation: x.t("hint.orientation"),
     power_entity: x.t("hint.power_entity"),
+    intake_entity: x.t("hint.intake_entity"),
+    intake_name: x.t("hint.default", { value: x.t("intake.name") }),
+    intake_positions: x.t("hint.intake_positions"),
     filter_months: x.t("hint.filter_months"),
     ...Object.fromEntries(Object.entries({
       filter_warning_days: warning,
@@ -46,6 +50,24 @@ export function form(language: string) {
     { name: "power_entity", selector: { entity: { filter: { domain: "sensor", device_class: "power" } } } },
     { name: "hide", selector: { select: { multiple: true, mode: "list", options: options(SECTIONS, "section") } } },
     { name: "read_only", selector: { boolean: {} } },
+    {
+      name: "intake",
+      type: "expandable",
+      flatten: true,
+      title: x.t("intake.name"),
+      schema: [
+        { name: "intake_entity", selector: { entity: { filter: { domain: INTAKE_DOMAINS } } } },
+        { name: "intake_name", selector: { text: {} } },
+        {
+          name: "intake_positions",
+          // A Home Assistant that does not know the fields yet shows an editor of YAML here.
+          selector: { object: { multiple: true, label_field: "name", description_field: "state", fields: {
+            state: { label: x.t("option.position_state"), required: true, selector: { text: {} } },
+            name: { label: x.t("option.position_name"), required: true, selector: { text: {} } },
+          } } },
+        },
+      ],
+    },
     {
       name: "filter",
       type: "expandable",

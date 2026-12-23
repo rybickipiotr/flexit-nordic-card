@@ -48,6 +48,12 @@ export interface CardConfig {
   entities?: Record<string, string>;
   /** Power of the whole unit, from a meter outside the integration; nothing is shown without it. */
   power_entity?: string;
+  /** The valve that chooses where the outdoor air comes from, from outside the integration; nothing is shown without it. */
+  intake_entity?: string;
+  /** What the card calls the valve. */
+  intake_name?: string;
+  /** What the card calls the states of the valve, in the order of the buttons. */
+  intake_positions?: { state: string; name?: string }[];
   /** Replaces the period after which the unit wants new filters; half a year when neither tells it. */
   filter_months?: number;
   /** The filter is green while more days than this are left, 30 by default. */
@@ -64,7 +70,7 @@ export interface CardConfig {
   humidity_alert_above?: number;
   /** False removes the settings of the unit together with their button, like hiding their section. */
   show_settings?: boolean;
-  /** Hides everything that changes the unit: the modes and the settings. */
+  /** Hides everything that changes something: the modes, the settings and the buttons of the intake valve. */
   read_only?: boolean;
   hide?: Section[];
 }

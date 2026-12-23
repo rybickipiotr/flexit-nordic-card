@@ -13,7 +13,7 @@ declare const preview: {
   asked: Record<string, unknown>[];
   history: "day" | "warm" | "stopped" | "nothing" | "error";
   show(options: Show): Promise<HTMLElement>;
-  update(options: FixtureOptions): Promise<void>;
+  update(options: FixtureOptions, others?: Record<string, string>): Promise<void>;
 };
 
 let browser: Browser;
@@ -29,7 +29,8 @@ before(async () => {
   page.on("console", (message) => {
     if (["error", "warning"].includes(message.type())) errors.push(message.text());
   });
-  await page.clock.install();
+  // In the morning, so that no label of the hours comes or goes while the tests move the clock.
+  await page.clock.install({ time: new Date(2026, 2, 10, 8, 30) });
   await page.goto(new URL("../dev/index.html", import.meta.url).href);
 });
 after(async () => {
@@ -128,6 +129,70 @@ for (const width of [320, 420, 760, 1200]) {
     assert.deepEqual(problems, []);
   });
 }
+
+const INTAKE = {
+  intake_entity: "switch.damper",
+  intake_positions: [{ state: "on", name: "Ściana" }, { state: "off", name: "Rura w ziemi" }],
+};
+const damper = (state: string) => page.evaluate((s) => preview.update({}, { "switch.damper": s }), state);
+
+test("the source of the air is chosen like a mode", async () => {
+  await show(INTAKE);
+  assert.match(await text(), /Źródło powietrza\s+Ściana\s+Rura w ziemi/);
+  const [wall, ground] = [button("Ściana"), button("Rura w ziemi")];
+  const pressed = async () => [await wall.getAttribute("aria-pressed"), await ground.getAttribute("aria-pressed")];
+  assert.deepEqual(await pressed(), ["true", "false"]);
+  await wall.click();
+  assert.deepEqual(await calls(), []);
+  await ground.click();
+  assert.deepEqual(await calls(), ["switch turn_off"]);
+  assert.deepEqual(await pressed(), ["false", "true"]);
+  assert.match((await ground.getAttribute("class"))!, /waiting/);
+  await damper("off");
+  assert.doesNotMatch((await ground.getAttribute("class")) ?? "", /waiting/);
+  assert.deepEqual(await pressed(), ["false", "true"]);
+  // It was moved with a button on the wall.
+  await damper("on");
+  assert.deepEqual(await pressed(), ["true", "false"]);
+});
+
+test("the card tells when the source of the air did not change", async () => {
+  await show(INTAKE);
+  await button("Rura w ziemi").click();
+  await page.clock.fastForward(131_000);
+  assert.match(await card().getByRole("alert").innerText(), /Źródło powietrza/);
+  assert.equal(await button("Ściana").getAttribute("aria-pressed"), "true");
+  // It moved after all.
+  await damper("off");
+  assert.equal(await card().getByRole("alert").count(), 0);
+  await page.evaluate(() => { preview.failAt = 1; });
+  await show(INTAKE);
+  await button("Rura w ziemi").click();
+  assert.match(await card().getByRole("alert").innerText(), /Źródło powietrza.*no answer/);
+  await page.evaluate(() => { preview.failAt = 0; });
+});
+
+test("the source of the air is optional, and only shown on a card without buttons", async () => {
+  await show();
+  assert.doesNotMatch(await text(), /Źródło powietrza/);
+  await show({ ...INTAKE, read_only: true });
+  assert.match(await text(), /Źródło powietrza\s+Ściana/);
+  assert.doesNotMatch(await text(), /Rura w ziemi/);
+  await show({ ...INTAKE, intake_entity: "switch.nothing" });
+  assert.ok(await button("Ściana").isDisabled());
+  await show({ ...INTAKE, scene: "offline" });
+  assert.ok(await button("Ściana").isEnabled());
+  await assert.rejects(show({ ...INTAKE, intake_positions: "on" as never }), /intake_positions must be a list/);
+});
+
+test("long names of the source of the air fit", async () => {
+  for (const width of [320, 420, 1200]) {
+    await show({ ...INTAKE, width, intake_name: "Skąd centrala bierze powietrze z zewnątrz", intake_positions: [
+      { state: "on", name: "Czerpnia ze ściany od strony ogrodu" }, { state: "off", name: "Gruntowywymiennikciepła" },
+    ] });
+    assert.deepEqual(await page.evaluate(layoutProblems), []);
+  }
+});
 
 test("the label of a heater that is switched off stays clear of the rotor", async () => {
   for (const width of [320, 420, 1200]) {

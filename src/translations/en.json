@@ -121,6 +121,9 @@
     "left": "Left",
     "right": "Right"
   },
+  "intake": {
+    "name": "Source of the air"
+  },
   "section": {
     "drawing": "Drawing",
     "status": "Status",
@@ -133,6 +136,11 @@
     "device_id": "Unit",
     "orientation": "Side of the ducts",
     "power_entity": "Power meter",
+    "intake_entity": "Valve at the outdoor air intake",
+    "intake_name": "Name on the card",
+    "intake_positions": "Positions of the valve",
+    "position_state": "State in Home Assistant",
+    "position_name": "Name on the card",
     "hide": "Hide",
     "read_only": "Only show, without buttons that change the unit",
     "filter_months": "Time between changes",
@@ -149,6 +157,8 @@
     "device_id": "Needed only with several units.",
     "orientation": "Empty: from the model. Needed for the L6, which can be placed both ways.",
     "power_entity": "Empty: no power consumption on the card.",
+    "intake_entity": "Empty: no choice of the source on the card.",
+    "intake_positions": "Each position is a button. The state is for example on and off for a switch, or open and closed for a valve. Empty: the names from Home Assistant.",
     "filter_months": "Empty: as set in the unit.",
     "default": "Empty: {value}."
   },
@@ -160,6 +170,7 @@
     "connection": "no answer from Home Assistant",
     "timeout": "The unit did not confirm the change of the mode.",
     "setting": "Could not change \"{name}\": {reason}",
+    "intake_timeout": "“{name}” did not confirm the change.",
     "setting_timeout": "The unit did not confirm the change of \"{name}\"."
   }
 }

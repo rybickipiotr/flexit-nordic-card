@@ -6,6 +6,7 @@ import { CONFIRM_MS, Drafts } from "./drafts.ts";
 import { findEntities, pickDevice, type EntityMap, type Key } from "./entities.ts";
 import { form } from "./form.ts";
 import { texts, type TextKey, type Texts } from "./localize.ts";
+import { intake, type Intake, type Position } from "./intake.ts";
 import { filterLimits, humidityLimits, indicators, levels, type Indicator, type Scale } from "./indicators.ts";
 import { resolveUnit } from "./model.ts";
 import { activeMode, availableModes, commands, failure } from "./modes.ts";
@@ -35,6 +36,8 @@ class FlexitNordicCard extends LitElement {
     open: { state: true },
     visible: { state: true },
     settingMessage: { state: true },
+    moving: { state: true },
+    intakeMessage: { state: true },
   };
 
   declare hass?: Hass;
@@ -48,11 +51,17 @@ class FlexitNordicCard extends LitElement {
   /** The settings are unfolded. */
   declare open: boolean;
   declare settingMessage?: string;
+  /** The position of the intake valve that was asked for, until its entity reports it. */
+  declare moving?: string;
+  declare intakeMessage?: string;
   /** The card is on the screen. */
   declare visible: boolean;
 
   private watched: string[] = [];
   private timer?: ReturnType<typeof setTimeout>;
+  /** The last state of the intake valve. */
+  private position?: string;
+  private intakeTimer?: ReturnType<typeof setTimeout>;
   private questionTimer?: ReturnType<typeof setTimeout>;
   /** The last mode that the unit reported. */
   private mode?: Mode;
@@ -99,6 +108,9 @@ class FlexitNordicCard extends LitElement {
       throw new Error(
         "humidity_alert_below, humidity_warning_below, humidity_warning_above and humidity_alert_above must be numbers, none lower than the one before",
       );
+    }
+    if (config.intake_positions !== undefined && !Array.isArray(config.intake_positions)) {
+      throw new Error("intake_positions must be a list, each item with a state and a name");
     }
     this.config = config;
   }
@@ -167,12 +179,15 @@ class FlexitNordicCard extends LitElement {
       ...Object.values(map),
       ...groups.flatMap((group) => group.settings.map((setting) => setting.entity)),
       ...(config.power_entity ? [config.power_entity] : []),
+      ...(config.intake_entity ? [config.intake_entity] : []),
     ];
+    const valve = intake(hass, config, x);
     const r = read(hass, map, config);
     const side = [
       // Without this the card of an offline unit would be a mystery.
       shown("status") || !r.online ? this.renderStatus(r, x) : nothing,
       shown("modes") && !config.read_only && r.online ? this.renderModes(r, map, x) : nothing,
+      valve ? this.renderIntake(valve, x) : nothing,
       shown("indicators") ? this.renderIndicators(r, map, x) : nothing,
     ].filter((part) => part !== nothing);
 
@@ -249,6 +264,46 @@ class FlexitNordicCard extends LitElement {
         : nothing}
       ${this.message ? html`<p class="notice confirm" role="alert">${this.message}</p>` : nothing}
     </section>`;
+  }
+
+  private renderIntake(valve: Intake, x: Texts) {
+    const { name, value, positions, ready } = valve;
+    if (this.config!.read_only || !positions.length) {
+      return html`<section class="indicators">
+        <div class="indicator"><button class="row" @click=${() => this.openDetails(valve.entity)}><span>${name}</span><b>${value}</b></button></div>
+      </section>`;
+    }
+    return html`<section>
+      <h3>${name}</h3>
+      <div class="modes">
+        ${positions.map((position) => {
+          const selected = this.moving === undefined ? position.active : position.state === this.moving;
+          return html`<button
+            aria-pressed=${selected} class=${selected && this.moving !== undefined ? "waiting" : ""} ?disabled=${!ready}
+            @click=${() => selected || this.move(valve, position, x)}
+          >${position.name}</button>`;
+        })}
+      </div>
+      ${this.intakeMessage ? html`<p class="notice confirm" role="alert">${this.intakeMessage}</p>` : nothing}
+    </section>`;
+  }
+
+  private async move({ name }: Intake, { state, call }: Position, x: Texts): Promise<void> {
+    this.intakeMessage = undefined;
+    clearTimeout(this.intakeTimer);
+    this.moving = state;
+    const stop = (message: string) => {
+      // The user may have chosen another position in the meantime.
+      if (this.moving !== state) return;
+      this.moving = undefined;
+      this.intakeMessage = message;
+    };
+    this.intakeTimer = setTimeout(() => stop(x.t("error.intake_timeout", { name })), CONFIRM_MS);
+    try {
+      await this.hass!.callService(call.domain, call.service, call.data);
+    } catch (error) {
+      stop(x.t("error.setting", { name, reason: failure(error) ?? x.t("error.connection") }));
+    }
   }
 
   private renderIndicators(r: Reading, map: EntityMap, x: Texts) {
@@ -404,6 +459,15 @@ class FlexitNordicCard extends LitElement {
   protected override willUpdate(): void {
     if (!this.hass || !this.config) return;
     this.drafts.settle();
+    const position = this.hass.states[this.config.intake_entity ?? ""]?.state;
+    if (position !== this.position) {
+      this.position = position;
+      this.intakeMessage = undefined;
+    }
+    if (position !== undefined && position === this.moving) {
+      clearTimeout(this.intakeTimer);
+      this.moving = undefined;
+    }
     const { device } = pickDevice(this.hass, this.config);
     if (!device) return;
     const map = findEntities(this.hass, device.id, this.config.entities);

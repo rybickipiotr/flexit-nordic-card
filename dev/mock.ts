@@ -113,9 +113,11 @@ const api = {
   failAt: 0,
   hass: undefined as Hass | undefined,
   /** Home Assistant reports something new. */
-  async update(options: FixtureOptions) {
+  async update(options: FixtureOptions, others: Record<string, string> = {}) {
     const card = document.querySelector("flexit-nordic-card") as HTMLElement & { hass: Hass; updateComplete: Promise<unknown> };
-    card.hass = { ...fixture(options), callService: card.hass.callService, callWS: card.hass.callWS };
+    const hass = fixture(options);
+    for (const [entity_id, state] of Object.entries(others)) hass.states[entity_id] = { entity_id, state, attributes: {} };
+    card.hass = { ...hass, callService: card.hass.callService, callWS: card.hass.callWS };
     await card.updateComplete;
   },
   async show({ scene = "now", model = "S7 SW RER", language = "pl", theme = "dark", width = 1200, ...config }: Show = {}) {
@@ -127,6 +129,7 @@ const api = {
     hass.states["sensor.plug"] = {
       entity_id: "sensor.plug", state: "43.1", attributes: { unit_of_measurement: "W" },
     };
+    hass.states["switch.damper"] = { entity_id: "switch.damper", state: "on", attributes: {} };
     hass.callService = async (domain, service, data) => {
       calls.push([domain, service, data.preset_mode ?? data.hvac_mode ?? data.temperature ?? data.value ?? data.option ?? ""].join(" ").trim());
       if (calls.length === api.failAt) throw new Error("no answer");

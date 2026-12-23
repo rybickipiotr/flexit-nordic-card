@@ -121,6 +121,9 @@
     "left": "Lewa",
     "right": "Prawa"
   },
+  "intake": {
+    "name": "Źródło powietrza"
+  },
   "section": {
     "drawing": "Schemat",
     "status": "Stan",
@@ -133,6 +136,11 @@
     "device_id": "Centrala",
     "orientation": "Strona króćców",
     "power_entity": "Licznik mocy",
+    "intake_entity": "Zawór przy czerpni",
+    "intake_name": "Nazwa na karcie",
+    "intake_positions": "Pozycje zaworu",
+    "position_state": "Stan w Home Assistant",
+    "position_name": "Nazwa na karcie",
     "hide": "Ukryj",
     "read_only": "Tylko podgląd, bez przycisków zmieniających pracę centrali",
     "filter_months": "Czas między wymianami",
@@ -149,6 +157,8 @@
     "device_id": "Potrzebna tylko przy kilku centralach.",
     "orientation": "Puste: według modelu. Potrzebna dla L6, którą można ustawić w obie strony.",
     "power_entity": "Puste: karta nie pokazuje poboru prądu.",
+    "intake_entity": "Puste: karta nie pokazuje wyboru źródła.",
+    "intake_positions": "Każda pozycja to przycisk. Stan to np. on i off dla przełącznika albo open i closed dla zaworu. Puste: nazwy z Home Assistant.",
     "filter_months": "Puste: tak jak ustawiono w centrali.",
     "default": "Puste: {value}."
   },
@@ -160,6 +170,7 @@
     "connection": "Home Assistant nie odpowiada",
     "timeout": "Centrala nie potwierdziła zmiany trybu.",
     "setting": "Nie udało się zmienić „{name}”: {reason}",
+    "intake_timeout": "„{name}” – brak potwierdzenia zmiany.",
     "setting_timeout": "Centrala nie potwierdziła zmiany „{name}”."
   }
 }

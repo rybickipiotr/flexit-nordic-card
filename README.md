@@ -6,8 +6,10 @@ A Home Assistant card for Flexit Nordic and EcoNordic ventilation units connecte
 Unofficial: not made, endorsed or supported by Flexit.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rybickipiotr/flexit-nordic-card/main/docs/images/card.png">
-  <img src="https://raw.githubusercontent.com/rybickipiotr/flexit-nordic-card/main/docs/images/card-light.png" alt="The card with a Nordic S7">
+  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rybickipiotr/flexit-nordic-card/main/docs/images/card.png">
+  <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/rybickipiotr/flexit-nordic-card/main/docs/images/card-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rybickipiotr/flexit-nordic-card/main/docs/images/card.webp">
+  <img src="https://raw.githubusercontent.com/rybickipiotr/flexit-nordic-card/main/docs/images/card-light.webp" alt="The card with a Nordic S7: the fans and the rotor turn and the air flows">
 </picture>
 
 - a cross-section of your unit with the temperatures, the fans, the rotor, the heater, the filter and the humidity;
@@ -15,7 +17,9 @@ Unofficial: not made, endorsed or supported by Flexit.
 - what the unit does now and why
 - the modes, and all the settings of the unit behind a button
 - the temperatures, the power of the heater and the states of the unit in the last 24 hours
-- light and dark themes, phones, English and Polish
+- if you have them: the [power consumption](#power-consumption-optional-needs-a-separate-meter) from your own meter, and
+  a choice of [where the outdoor air comes from](#air-intake-optional-needs-your-own-valve)
+- light and dark themes, a layout that fits a phone screen, English and Polish
 
 <img src="https://raw.githubusercontent.com/rybickipiotr/flexit-nordic-card/main/docs/images/phone.png" alt="The card on a phone" width="300">
 
@@ -47,6 +51,41 @@ power_entity: sensor.my_smart_plug_power
 
 Any `sensor` in W or kW will do. Without it the card works the same and only leaves the power consumption out.
 The pictures here show a card with such a meter.
+
+## Air intake (optional, needs your own valve)
+
+Some houses have two ways for the outdoor air, for example an intake in the wall and a pipe in the ground, with a
+motorised valve between them. **The valve is not a part of the Flexit unit or of the Flexit Nordic (BACnet)
+integration**: you need an entity of your own that moves it, for example a relay. The card then shows which way is open
+and changes it with one tap, like the modes:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rybickipiotr/flexit-nordic-card/main/docs/images/intake.png">
+  <img src="https://raw.githubusercontent.com/rybickipiotr/flexit-nordic-card/main/docs/images/intake-light.png" alt="Two buttons, Wall and Ground pipe" width="498">
+</picture>
+
+Choose the valve and name everything in the editor of the card, or in YAML:
+
+```yaml
+type: custom:flexit-nordic-card
+intake_entity: switch.my_intake_valve
+intake_name: Air intake
+intake_positions:
+  - state: "on"
+    name: Wall
+  - state: "off"
+    name: Ground pipe
+```
+
+- `intake_entity` can be a `switch`, `input_boolean`, `select`, `input_select`, `cover` or `valve`. A `sensor` or
+  a `binary_sensor` only shows the position.
+- `intake_name` is the heading, *Source of the air* when empty.
+- `intake_positions` are the buttons, in your order. `state` is the state of the entity: `on` and `off`, `open` and
+  `closed`, or an option of the list. Which of them means which way depends on how your valve is connected. A state
+  that you leave out gets no button; without the whole list the card shows all the states with their names from
+  Home Assistant.
+
+Without `intake_entity` the card shows nothing about it.
 
 ## Settings
 
@@ -80,9 +119,12 @@ All of them are optional, and all but `entities` and `show_settings` are in the 
 | `device_id` | the only unit | needed only with several units |
 | `orientation` | `auto` | left- or right-hand version of the unit: `auto` (from the model), `left`, `right` |
 | `power_entity` | – | a power sensor from outside the Flexit integration, see [Power consumption](#power-consumption-optional-needs-a-separate-meter) |
+| `intake_entity` | – | a valve from outside the Flexit integration, see [Air intake](#air-intake-optional-needs-your-own-valve) |
+| `intake_name` | *Source of the air* | the heading of its buttons |
+| `intake_positions` | all the states | a list of `state` and `name`, in the order of the buttons |
 | `hide` | – | a list of sections: `drawing`, `status`, `modes`, `indicators`, `chart`, `settings` |
 | `show_settings` | `true` | `false` is the same as `settings` in `hide` |
-| `read_only` | `false` | hides everything that changes the unit |
+| `read_only` | `false` | hides everything that changes the unit, and only shows the position of the intake valve |
 | `filter_months` | as set in the unit, otherwise 6 | time between the changes of the filter |
 | `filter_warning_days`, `filter_alert_days` | `30`, `0` | the filter turns yellow and red when no more days than this are left |
 | `humidity_alert_below`, `humidity_warning_below`, `humidity_warning_above`, `humidity_alert_above` | `20`, `30`, `50`, `60` | limits of the colours of the humidity, in percent |

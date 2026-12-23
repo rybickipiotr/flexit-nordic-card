@@ -169,6 +169,8 @@ export const styles = css`
     gap: 8px;
     margin-top: 8px;
   }
+  /* The user names the positions of the intake valve, maybe with a long word. */
+  .modes button { overflow-wrap: anywhere; }
   button {
     min-height: 48px;
     padding: 6px 8px;

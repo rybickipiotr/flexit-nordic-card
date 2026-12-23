@@ -54,7 +54,7 @@ test("the hints name the values that hold when a field is empty", () => {
 
 test("no text of the editor is unused", () => {
   const { option, hint, section } = JSON.parse(readFileSync(new URL("../src/translations/en.json", import.meta.url), "utf8"));
-  assert.deepEqual(Object.keys(option).sort(), [...Object.keys(named("en")), "months", "days"].sort());
+  assert.deepEqual(Object.keys(option).sort(), [...Object.keys(named("en")), "months", "days", "position_state", "position_name"].sort());
   assert.deepEqual(Object.keys(section), [...SECTIONS]);
   const { schema, computeHelper } = form("en");
   const hints = all(schema).map(computeHelper).join("\n");
