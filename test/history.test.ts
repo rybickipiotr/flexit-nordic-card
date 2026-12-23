@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { at, axis, clock, cover, hours, line, power, roundUp, spans, type Raw } from "../src/history.ts";
+import { at, axis, clock, cover, hours, line, percentAxis, power, roundUp, spans, type Raw } from "../src/history.ts";
 import type { Hass } from "../src/types.ts";
 
 const START = Date.UTC(2026, 11, 22, 15, 0);
@@ -52,6 +52,13 @@ test("the axis has a few round numbers and does not blow up small changes", () =
     assert.ok(from <= low && to >= high && to - from >= 10, `${low}…${high}: ${from}…${to}`);
     assert.ok(ticks.length >= 3 && ticks.length <= 6, `${low}…${high}: ${ticks}`);
   }
+});
+
+test("the axis of a percentage follows the values, but not below 0 or above 100", () => {
+  assert.deepEqual(percentAxis(43.1, 47.9), { from: 40, to: 55, ticks: [40, 45, 50, 55] });
+  assert.deepEqual(percentAxis(44, 78), { from: 40, to: 80, ticks: [40, 50, 60, 70, 80] });
+  assert.deepEqual(percentAxis(97, 100), { from: 90, to: 100, ticks: [90, 95, 100] });
+  assert.deepEqual(percentAxis(0, 2), { from: 0, to: 10, ticks: [0, 5, 10] });
 });
 
 test("a unit that is switched off is not in normal operation, whatever it reports", () => {

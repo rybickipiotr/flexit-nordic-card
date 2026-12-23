@@ -23,7 +23,7 @@ const errors: string[] = [];
 before(async () => {
   await mkdir("shots", { recursive: true });
   browser = await chromium.launch();
-  page = await browser.newPage({ viewport: { width: 1240, height: 1800 } });
+  page = await browser.newPage({ viewport: { width: 1240, height: 2200 } });
   page.setDefaultTimeout(3000);
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => {
@@ -713,6 +713,7 @@ test("a change in another part of the house does not redraw the card", async () 
 const chart = () => card().locator("flexit-nordic-card-chart");
 const slider = () => chart().getByRole("slider", { name: /^Temp/ });
 const speeds = () => chart().getByRole("slider", { name: /^(Prędkości|Speeds)$/ });
+const humidity = () => chart().getByRole("slider", { name: /^(Wilgotność|Humidity)$/ });
 const unfold = () => button(/^(Ostatnia doba|Last 24 hours)$/).click();
 const asked = () => page.evaluate(() => preview.asked.length);
 const reads = async () => (await chart().locator("section").innerText()).replace(/\s+/g, " ");
@@ -745,7 +746,7 @@ for (const width of [320, 420, 760, 1200]) {
     for (const [language, theme] of [["pl", "dark"], ["en", "light"]] as const) {
       await showChart({ width, language, theme });
       problems.push(...(await page.evaluate(layoutProblems)).map((problem) => `${language}: ${problem}`));
-      const box = (await speeds().boundingBox())!;
+      const box = (await humidity().boundingBox())!;
       await page.mouse.move(box.x + box.width * (930 / 1440), box.y + 20);
       await chart().locator(".cursor").first().waitFor();
       problems.push(...(await page.evaluate(layoutProblems)).map((problem) => `${language}, reading: ${problem}`));
@@ -767,26 +768,44 @@ test("the second chart shows the speeds of the fans and of the rotor in percent"
   assert.equal(await opened, "sensor.flexit_nordic_predkosc_wymiennika");
 });
 
-test("both charts show the same day and are read together, whichever the pointer is over", async () => {
+test("the third chart shows the humidity of the extract air", async () => {
+  await showChart();
+  const group = chart().getByRole("group", { name: "Wilgotność" });
+  assert.equal(await group.locator("path").count(), 1);
+  assert.match((await group.innerText()).replace(/\s+/g, " "), /^Wilgotność Wywiew 49\s?% 40\s?% 50\s?% .*80\s?% /);
+  const opened = card().evaluate((element) => new Promise((resolve) =>
+    element.addEventListener("hass-more-info", (event) => resolve((event as CustomEvent).detail.entityId))));
+  await group.getByRole("button", { name: /Wywiew/ }).click();
+  assert.equal(await opened, "sensor.flexit_nordic_wilgotnosc");
+  await report({ set: { extract_air_humidity: null } });
+  await drawn();
+  assert.equal(await humidity().count(), 0);
+  assert.equal(await speeds().count(), 1);
+});
+
+test("all the charts show the same day and are read together, whichever the pointer is over", async () => {
   await showChart();
   const now = await reads();
-  const [above, below] = [(await slider().boundingBox())!, (await speeds().boundingBox())!];
-  assert.deepEqual([below.x, below.width], [above.x, above.width]);
-  assert.ok(below.y > above.y + above.height);
+  const boxes = await Promise.all([slider(), speeds(), humidity()].map(async (plot) => (await plot.boundingBox())!));
+  boxes.slice(1).forEach((box, i) => {
+    const above = boxes[i]!;
+    assert.deepEqual([box.x, box.width], [above.x, above.width]);
+    assert.ok(box.y > above.y + above.height);
+  });
   const found: string[] = [];
-  for (const box of [above, below]) {
+  for (const box of boxes) {
     // A quarter of an hour of deicing, with the supply fan slower than the exhaust fan.
     await page.mouse.move(box.x + box.width * (337 / 1440), box.y + 20);
     found.push(await reads());
     const cursors = await chart().locator(".cursor").evaluateAll((list) => list.map((item) => item.getBoundingClientRect().left));
-    assert.equal(cursors.length, 2);
-    assert.equal(cursors[0], cursors[1]);
-    assert.equal(await chart().locator(".dot").count(), 7);
+    assert.equal(cursors.length, 3);
+    assert.equal(new Set(cursors).size, 1);
+    assert.equal(await chart().locator(".dot").count(), 8);
     await page.mouse.move(box.x + box.width / 2, 0);
     assert.equal(await reads(), now);
   }
-  assert.equal(found[0], found[1]);
-  assert.match(found[0]!, /^\d\d:\d\d Odszranianie Czerpnia .*\d\d:\d\d Odszranianie Nawiew 40\s?% Wyrzutnia 90\s?% Rotor \d+\s?%/);
+  assert.equal(new Set(found).size, 1);
+  assert.match(found[0]!, /^\d\d:\d\d Odszranianie Czerpnia .*\d\d:\d\d Odszranianie Nawiew 40\s?% Wyrzutnia 90\s?% Rotor \d+\s?% .*\d\d:\d\d Odszranianie Wywiew 4\d\s?%/);
 });
 
 test("the speeds can be read with the keyboard", async () => {
@@ -819,7 +838,7 @@ test("the chart shows four temperatures of the last day and the states of the un
   const [message] = await page.evaluate(() => preview.asked);
   const { start_time, end_time, entity_ids, ...rest } = message as { start_time: string; end_time: string; entity_ids: string[] };
   assert.equal(Date.parse(end_time) - Date.parse(start_time), 24 * 3_600_000);
-  assert.equal(entity_ids.length, 10);
+  assert.equal(entity_ids.length, 11);
   assert.deepEqual(rest, {
     type: "history/history_during_period", minimal_response: true, no_attributes: true, significant_changes_only: false,
   });

@@ -76,6 +76,8 @@ function history(hass: Hass, end: number, { cold = true, stopped = false }): Rec
     supply_air_temperature: (m) => 20.5 + wave(m, 24, 15) + 0.4 * wave(m, 1.3),
     extract_air_temperature: (m) => 22.4 + 0.5 * wave(m, 12) + (m > 900 && m < 960 ? 1.2 : 0),
     exhaust_air_temperature: (m) => 13 + 5 * wave(m, 24, 15) + 0.6 * wave(m, 1.9),
+    // It rises fast in the shower and goes down slowly after it.
+    extract_air_humidity: (m) => 45 + 3 * wave(m, 24, 3) + 0.5 * wave(m, 1.7) + (m < 900 ? 0 : 32 * Math.min(1, (m - 900) / 25) * Math.exp(-Math.max(0, m - 930) / 70)),
     heat_exchanger_speed: (m) => (stopped && m >= 600 && m < 700) || (m >= 1130 && m < 1330) ? 0 : Math.round(40 - 32 * wave(m, 24, 15) + 5 * wave(m, 1.1)),
   };
   const states: [minute: number, state: string][] = [[0, "normal_operation"], [330, "deicing_heat_exchanger"], [345, "normal_operation"],

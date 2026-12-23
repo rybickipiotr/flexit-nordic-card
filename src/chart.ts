@@ -1,6 +1,6 @@
 import { css, html, LitElement, nothing, svg } from "lit";
 import type { EntityMap } from "./entities.ts";
-import { at, axis, clock, cover, hours, line, power, roundUp, spans, type Axis, type Line, type Power, type Raw, type Span } from "./history.ts";
+import { at, axis, clock, cover, hours, line, percentAxis, power, roundUp, spans, type Axis, type Line, type Power, type Raw, type Span } from "./history.ts";
 import type { Texts } from "./localize.ts";
 import type { Reading } from "./reading.ts";
 import { isAlarm, plantState } from "./status.ts";
@@ -17,7 +17,7 @@ const SPEED = ["supplyFan", "exhaustFan", "rotor"] as const;
 /** The speeds are in percent of the highest one, so their scale is always the same. */
 const PERCENT: Axis = { from: 0, to: 100, ticks: [0, 25, 50, 75, 100] };
 
-type Series = (typeof AIR | typeof SPEED)[number];
+type Series = (typeof AIR | typeof SPEED)[number] | "humidity";
 
 interface Plot {
   axis: Axis;
@@ -37,17 +37,18 @@ interface Day {
   /** Without a single line there is no chart. */
   temperatures?: Plot;
   speeds?: Plot;
+  humidity?: Plot;
   /** The top is zero when the heater did not work. */
   heater: { power: Power[]; top: number; path: string };
   spans: Span[];
 }
 
 /** Whether the unit has anything that the charts show. */
-export const charted = (map: EntityMap): boolean => [...AIR, ...SPEED].some((key) => map[key]);
+export const charted = (map: EntityMap): boolean => [...AIR, ...SPEED, "humidity" as const].some((key) => map[key]);
 
 /**
- * The last 24 hours: the temperatures with the power of the heater and the states of the unit below them, and the speeds
- * of the fans and of the rotor. The time that is read in one chart is read in both.
+ * The last 24 hours: the temperatures with the power of the heater and the states of the unit below them, the speeds of
+ * the fans and of the rotor, and the humidity. The time that is read in one chart is read in all of them.
  */
 class FlexitNordicCardChart extends LitElement {
   static override properties = {
@@ -112,7 +113,7 @@ class FlexitNordicCardChart extends LitElement {
   protected override updated(): void {
     const { map, hass } = this;
     if (!hass || !map || !this.active || document.hidden || !this.isConnected) return;
-    const ids = [...AIR, ...SPEED, "heater" as const, "plantState" as const, "climate" as const].flatMap((key) => map[key] ?? []);
+    const ids = [...AIR, ...SPEED, "humidity" as const, "heater" as const, "plantState" as const, "climate" as const].flatMap((key) => map[key] ?? []);
     if (!ids.length || (ids.join() === this.loaded && Date.now() < this.next)) return;
     void this.load(hass, map, ids);
   }
@@ -173,6 +174,7 @@ class FlexitNordicCardChart extends LitElement {
     const current = { supplyFan: r.supplyFan.percent, exhaustFan: r.exhaustFan.percent, rotor: r.rotor };
     const names = { supplyFan: x.t("air.supply"), exhaustFan: x.t("air.exhaust"), rotor: x.t("chart.rotor") };
     const speeds = SPEED.filter((key) => map[key]).map((key) => item(day?.speeds, key, names[key], current[key], x.p));
+    const humidity = map.humidity ? [item(day?.humidity, "humidity", x.t("air.extract"), r.humidity, x.p)] : [];
     const heaterW = cursor === undefined ? r.heaterW : now(day?.heater.power)?.w;
     const heater: Item[] = map.heater ? [{ key: "heater", name: x.t("drawing.heater"), text: heaterW === undefined ? "–" : x.watts(heaterW) }] : [];
     const span = cursor === undefined ? undefined : now(day?.spans);
@@ -186,6 +188,9 @@ class FlexitNordicCardChart extends LitElement {
         : nothing}
       ${speeds.length && (!day || day.speeds)
         ? this.renderChart(x.t("chart.speeds"), when, speeds, day?.speeds, x.p, time)
+        : nothing}
+      ${humidity.length && (!day || day.humidity)
+        ? this.renderChart(x.t("settings.humidity"), when, humidity, day?.humidity, x.p, time)
         : nothing}
     </section>`;
   }
@@ -322,7 +327,7 @@ class FlexitNordicCardChart extends LitElement {
     }
     .outside { --line: var(--outside); }
     .supply, .supplyFan { --line: var(--supply); }
-    .extract { --line: var(--extract); }
+    .extract, .humidity { --line: var(--extract); }
     .exhaust, .exhaustFan { --line: var(--exhaust); }
     .rotor { --line: var(--rotor); }
     .heater { --line: var(--secondary-text-color); }
@@ -391,18 +396,21 @@ const EDGE = 4;
 
 function prepare(raw: Record<string, Raw | undefined>, map: EntityMap, start: number, end: number, unit: unknown): Day | undefined {
   const x = (t: number) => (((t - start) / DAY) * 1000).toFixed(1);
-  const plot = (keys: readonly Series[], scale: (values: number[]) => Axis): Plot | undefined => {
+  const plot = (keys: readonly Series[], scale: (min: number, max: number) => Axis): Plot | undefined => {
     const lines = keys.map((key) => ({ key, line: line(raw[map[key] ?? ""], start, end) })).filter((item) => item.line.length);
     if (!lines.length) return undefined;
-    const axis = scale(lines.flatMap((item) => item.line.flat().map(({ v }) => v)));
+    let [min, max] = [Infinity, -Infinity];
+    for (const { v } of lines.flatMap((item) => item.line.flat())) [min, max] = [Math.min(min, v), Math.max(max, v)];
+    const axis = scale(min, max);
     const path = (parts: Line) =>
       parts.map((part) => `M${part.map(({ t, v }) =>
         `${x(t)} ${(((axis.to - v) / (axis.to - axis.from)) * 100).toFixed(2)}`).join("L")}`).join("");
     return { axis, lines: lines.map((item) => ({ ...item, path: path(item.line) })) };
   };
-  const temperatures = plot(AIR, (values) => axis(...values.reduce<[number, number]>(([min, max], v) => [Math.min(min, v), Math.max(max, v)], [Infinity, -Infinity])));
+  const temperatures = plot(AIR, axis);
   const speeds = plot(SPEED, () => PERCENT);
-  if (!temperatures && !speeds) return undefined;
+  const humidity = plot(["humidity"], percentAxis);
+  if (!temperatures && !speeds && !humidity) return undefined;
   const heater = power(raw[map.heater ?? ""], start, end, unit);
   const top = roundUp(Math.max(0, ...heater.map(({ w }) => w)));
   const bars = heater.filter(({ w }) => w > 0).map(({ from, to, w }) => `M${x(from)} 100V${(100 - (w / top) * 100).toFixed(1)}H${x(to)}V100Z`);
@@ -410,6 +418,7 @@ function prepare(raw: Record<string, Raw | undefined>, map: EntityMap, start: nu
     start,
     temperatures,
     speeds,
+    humidity,
     heater: { power: heater, top, path: bars.join("") },
     spans: cover(spans(raw[map.plantState ?? ""], start, end), spans(raw[map.climate ?? ""], start, end).filter(({ state }) => state === "off"), isAlarm),
   };

@@ -19,7 +19,7 @@ Unofficial: not made, endorsed or supported by Flexit.
 - what the unit does now and why
 - the modes, and all the settings of the unit behind a button
 - the [last 24 hours](#last-24-hours) behind a button: the temperatures, the power of the heater, the states of the unit,
-  and the speeds of the fans and the rotor
+  the speeds of the fans and the rotor, and the humidity
 - if you have them: the [power consumption](#power-consumption-optional-needs-a-separate-meter) from your own meter, and
   a choice of [where the outdoor air comes from](#air-intake-optional-needs-your-own-valve)
 - light and dark themes, a layout that fits a phone screen, English and Polish
@@ -28,8 +28,8 @@ Unofficial: not made, endorsed or supported by Flexit.
 
 ### Last 24 hours
 
-The button *Last 24 hours* unfolds two charts. Point at a time in one of them, with a mouse, a finger or the arrow keys,
-and both show the values of that moment.
+The button *Last 24 hours* unfolds three charts. Point at a time in one of them, with a mouse, a finger or the arrow
+keys, and all of them show the values of that moment.
 
 The temperatures, with the power of the heater and the states of the unit below them:
 
@@ -43,6 +43,13 @@ The speeds of the supply fan, the exhaust fan and the rotor of the heat exchange
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rybickipiotr/flexit-nordic-card/main/docs/images/speeds.png">
   <img src="https://raw.githubusercontent.com/rybickipiotr/flexit-nordic-card/main/docs/images/speeds-light.png" alt="The speeds of the two fans and the rotor in the same 24 hours, read at the same time">
+</picture>
+
+The humidity of the extract air:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rybickipiotr/flexit-nordic-card/main/docs/images/humidity.png">
+  <img src="https://raw.githubusercontent.com/rybickipiotr/flexit-nordic-card/main/docs/images/humidity-light.png" alt="The humidity of the extract air in the same 24 hours, read at the same time">
 </picture>
 
 ## Installation

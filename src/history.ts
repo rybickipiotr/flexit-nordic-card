@@ -130,6 +130,12 @@ export function axis(min: number, max: number): Axis {
   return { from: low, to: high, ticks: [low, high] };
 }
 
+/** The same for a percentage, which has nothing below 0 and above 100. */
+export function percentAxis(min: number, max: number): Axis {
+  const { from, to, ticks } = axis(min, max);
+  return { from: Math.max(0, from), to: Math.min(100, to), ticks: ticks.filter((tick) => tick >= 0 && tick <= 100) };
+}
+
 /** Formats a time the way the user has chosen in Home Assistant. */
 export function clock({ locale, config }: Hass): Intl.DateTimeFormat {
   const { language, time_format: format, time_zone: zone } = locale;

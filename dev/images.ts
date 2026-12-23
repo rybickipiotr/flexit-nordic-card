@@ -17,10 +17,12 @@ const INTAKE = {
   intake_positions: [{ state: "on", name: "Wall" }, { state: "off", name: "Earth tube" }],
 };
 
+const CHARTS = ["Temperatures", "Speeds", "Humidity"] as const;
+type Chart = (typeof CHARTS)[number];
 /** Where the pictures of the charts read the values: during the shower of the preview. */
 const READ = 930 / 1440;
 
-const IMAGES: [name: string, options: Show, part?: "drawing" | "settings" | "intake" | "Temperatures" | "Speeds"][] = [
+const IMAGES: [name: string, options: Show, part?: "drawing" | "settings" | "intake" | Chart][] = [
   ["card", { language: "en", scene: "shower" }],
   ["card-light", { language: "en", theme: "light", scene: "shower" }],
   ["intake", { language: "en", width: 500, ...INTAKE }, "intake"],
@@ -29,6 +31,8 @@ const IMAGES: [name: string, options: Show, part?: "drawing" | "settings" | "int
   ["temperatures-light", { language: "en", width: 1000, theme: "light" }, "Temperatures"],
   ["speeds", { language: "en", width: 1000 }, "Speeds"],
   ["speeds-light", { language: "en", width: 1000, theme: "light" }, "Speeds"],
+  ["humidity", { language: "en", width: 1000 }, "Humidity"],
+  ["humidity-light", { language: "en", width: 1000, theme: "light" }, "Humidity"],
   ["phone", { language: "en", width: 400 }],
   ["settings", { language: "en", width: 1000 }, "settings"],
   ["settings-light", { language: "en", width: 1000, theme: "light" }, "settings"],
@@ -60,7 +64,7 @@ async function film(card: Locator, path: string): Promise<void> {
 
 await mkdir("docs/images", { recursive: true });
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 1240, height: 1800 }, reducedMotion: "reduce" });
+const page = await browser.newPage({ viewport: { width: 1240, height: 2200 }, reducedMotion: "reduce" });
 await page.goto(new URL("index.html", import.meta.url).href);
 await page.addStyleTag({ content: "body { font-family: Roboto, Lato, sans-serif; }" });
 const wanted = process.argv.slice(2);
@@ -83,7 +87,7 @@ for (const [name, options, part] of IMAGES.filter(([name]) => !wanted.length || 
     }
     // With the padding of the card, because the section itself has none; the button above the charts is closer than that.
     const { x, y, width, height } = (await section.boundingBox())!;
-    const above = part === "Temperatures" || part === "Speeds" ? 10 : 16;
+    const above = CHARTS.includes(part as Chart) ? 10 : 16;
     await page.screenshot({ path, fullPage: true, clip: { x: x - 16, y: y - above, width: width + 32, height: height + above + 16 } });
   } else await (part ? card.locator("svg[part=drawing]") : card).screenshot({ path });
   if (MOVING.includes(name)) {
