@@ -11,7 +11,7 @@ declare const preview: {
   scenes: string[];
   failAt: number;
   asked: Record<string, unknown>[];
-  history: "day" | "nothing" | "error";
+  history: "day" | "warm" | "nothing" | "error";
   show(options: Show): Promise<HTMLElement>;
   update(options: FixtureOptions): Promise<void>;
 };
@@ -586,7 +586,7 @@ test("a tap on a part opens its details", async () => {
   await show();
   const opened = page.evaluate(() => new Promise((resolve) =>
     addEventListener("hass-more-info", (event) => resolve((event as CustomEvent).detail.entityId), { once: true })));
-  await button("Nagrzewnica").click();
+  await card().locator("svg").getByRole("button", { name: "Nagrzewnica" }).click();
   assert.equal(await opened, "sensor.flexit_nordic_moc_grzejnika");
 
   // Every part must react to a tap in its middle, also when mirrored.
@@ -648,11 +648,11 @@ test("the chart shows four temperatures of the last day and the states of the un
   const [message] = await page.evaluate(() => preview.asked);
   const { start_time, end_time, entity_ids, ...rest } = message as { start_time: string; end_time: string; entity_ids: string[] };
   assert.equal(Date.parse(end_time) - Date.parse(start_time), 24 * 3_600_000);
-  assert.equal(entity_ids.length, 5);
+  assert.equal(entity_ids.length, 6);
   assert.deepEqual(rest, {
     type: "history/history_during_period", minimal_response: true, no_attributes: true, significant_changes_only: false,
   });
-  assert.equal(await chart().locator("path").count(), 4);
+  assert.equal(await chart().locator(".temperatures path").count(), 4);
   assert.match(await reads(), /Czerpnia 9,8° .*Nawiew 21,5° .*Wywiew 22,1° .*Wyrzutnia 17,0°/);
   assert.equal(await chart().locator(".strip .info").count(), 3);
 });
@@ -669,6 +669,62 @@ test("the chart reads the values under the pointer and forgets them when it leav
   assert.equal(await chart().locator(".dot").count(), 4);
   await page.mouse.move(box.x + box.width / 2, box.y - 200);
   assert.equal(await reads(), now);
+});
+
+test("the chart shows when the heater worked and with what power", async () => {
+  await show();
+  await drawn();
+  const heater = chart().locator(".power path");
+  assert.equal(await heater.count(), 1);
+  assert.match(await reads(), /Nagrzewnica 0 W .*1,5 kW/);
+  const plot = (await slider().boundingBox())!;
+  const bars = (await heater.boundingBox())!;
+  // It worked from 5:20 to 6:30 after the start of the day.
+  assert.ok(Math.abs(bars.x - (plot.x + plot.width * (320 / 1440))) < 3, "the start of the heating");
+  assert.ok(Math.abs(bars.width - plot.width * (70 / 1440)) < 4, "the end of the heating");
+  await page.mouse.move(plot.x + plot.width * (335 / 1440), bars.y + bars.height / 2);
+  assert.match(await reads(), /Nagrzewnica 1,25 kW/);
+  assert.match((await slider().getAttribute("aria-valuetext"))!, /Nagrzewnica 1,25 kW/);
+  await page.mouse.move(plot.x + plot.width / 2, plot.y - 200);
+  const opened = card().evaluate((element) => new Promise((resolve) =>
+    element.addEventListener("hass-more-info", (event) => resolve((event as CustomEvent).detail.entityId))));
+  await chart().getByRole("button", { name: /Nagrzewnica/ }).click();
+  assert.match(String(await opened), /^sensor\./);
+});
+
+test("a day without heating has an empty strip, and a unit without a heater has none", async () => {
+  await page.evaluate(() => { preview.history = "warm"; });
+  await show();
+  await drawn();
+  assert.equal(await chart().locator(".power").count(), 1);
+  assert.equal(await chart().locator(".power path").count(), 0);
+  await page.evaluate(() => { preview.history = "day"; });
+  await show({ scene: "no_heater" });
+  await drawn();
+  assert.equal(await chart().locator(".power").count(), 0);
+  assert.doesNotMatch(await reads(), /Nagrzewnica/);
+});
+
+test("the name of the chart is in the middle, and reading does not move the chart", async () => {
+  for (const width of [340, 1200]) {
+    await show({ width });
+    await drawn();
+    const title = (await chart().locator("h3").evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const { left, right } = range.getBoundingClientRect();
+      const box = element.closest("section")!.getBoundingClientRect();
+      return (left + right) / 2 - (box.left + box.right) / 2;
+    }));
+    assert.ok(Math.abs(title) < 1.5, `${width}: ${title} px from the middle`);
+    const box = (await slider().boundingBox())!;
+    for (const minute of [335, 930, 1200]) {
+      await page.mouse.move(box.x + box.width * (minute / 1440), box.y + 20);
+      assert.match(await reads(), /^\d\d:\d\d /);
+      assert.deepEqual(await slider().boundingBox(), box);
+    }
+    await page.mouse.move(0, 0);
+  }
 });
 
 test("the chart can be read with the keyboard", async () => {

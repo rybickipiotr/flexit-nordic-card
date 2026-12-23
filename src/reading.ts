@@ -1,4 +1,5 @@
 import type { EntityMap, Key } from "./entities.ts";
+import { watts as toWatts } from "./history.ts";
 import type { CardConfig, Hass } from "./types.ts";
 
 export interface Temperature {
@@ -79,8 +80,7 @@ export function read(hass: Hass, map: EntityMap, config: Pick<CardConfig, "power
   const watts = (entityId: string | undefined) => {
     const value = number(entityId);
     if (value === undefined) return undefined;
-    // Rounded, because 0.0431 kW is not exactly 43.1 W in binary.
-    return unit(entityId) === "kW" ? Math.round(value * 1e6) / 1e3 : value;
+    return toWatts(value, unit(entityId));
   };
 
   const climate = state(map.climate);

@@ -1,6 +1,6 @@
 import { css, html, LitElement, nothing, svg } from "lit";
 import type { EntityMap } from "./entities.ts";
-import { at, axis, clock, hours, line, spans, type Axis, type Line, type Raw, type Span } from "./history.ts";
+import { at, axis, clock, hours, line, power, roundUp, spans, type Axis, type Line, type Power, type Raw, type Span } from "./history.ts";
 import type { Texts } from "./localize.ts";
 import type { Reading } from "./reading.ts";
 import { plantState } from "./status.ts";
@@ -18,10 +18,12 @@ interface Day {
   start: number;
   axis: Axis;
   lines: { air: (typeof AIR)[number]; line: Line; path: string }[];
+  /** The top is zero when the heater did not work. */
+  heater: { power: Power[]; top: number; path: string };
   spans: Span[];
 }
 
-/** The temperatures of the last 24 hours, with the states of the unit below them. */
+/** The temperatures of the last 24 hours, with the power of the heater and the states of the unit below them. */
 class FlexitNordicCardChart extends LitElement {
   static override properties = {
     hass: { attribute: false },
@@ -86,7 +88,7 @@ class FlexitNordicCardChart extends LitElement {
     this.hidden = this.failed;
     const { map, hass } = this;
     if (!hass || !map || !this.active || document.hidden || !this.isConnected) return;
-    const ids = [...AIR, "plantState" as const].flatMap((key) => map[key] ?? []);
+    const ids = [...AIR, "heater" as const, "plantState" as const].flatMap((key) => map[key] ?? []);
     if (!ids.length || (ids.join() === this.loaded && Date.now() < this.next)) return;
     void this.load(hass, map, ids);
   }
@@ -115,7 +117,7 @@ class FlexitNordicCardChart extends LitElement {
       });
       // Meanwhile the card may have got another unit.
       if (key !== this.loaded) return;
-      this.day = prepare(raw, map, start, end);
+      this.day = prepare(raw, map, start, end, hass.states[map.heater ?? ""]?.attributes.unit_of_measurement);
       if (this.cursor !== undefined && this.cursor < start) this.clear();
     } catch {
       if (key !== this.loaded) return;
@@ -142,31 +144,48 @@ class FlexitNordicCardChart extends LitElement {
       const value = cursor === undefined ? r.temps[air]?.value : shown && at(shown.line, cursor);
       return { air, name: x.t(`air.${air}`), value, text: value === undefined ? "–" : `${x.n(value, 1)}°` };
     });
-    const span = cursor === undefined ? undefined : day?.spans.find(({ from, to }) => from <= cursor && cursor < to);
+    const now = <T extends { from: number; to: number }>(items: T[] = []) => items.find(({ from, to }) => from <= cursor! && cursor! < to);
+    const heaterW = cursor === undefined ? r.heaterW : now(day?.heater.power)?.w;
+    const legend: { key: "heater" | (typeof AIR)[number]; name: string; text: string }[] = reads.map((item) => ({ ...item, key: item.air }));
+    if (this.map!.heater) legend.push({ key: "heater", name: x.t("drawing.heater"), text: heaterW === undefined ? "–" : x.watts(heaterW) });
+    const top = day?.heater.top ?? 0;
+    const topText = top < 1000 ? x.watts(top) : `${x.n(top / 1000, top % 1000 ? 1 : 0)} kW`;
+    const span = cursor === undefined ? undefined : now(day?.spans);
     const when = cursor === undefined ? "" : [time.format(cursor), span && state(span).title].filter(Boolean).join(", ");
 
     return html`<section class=${hass.themes?.darkMode ? "dark" : ""} aria-label=${x.t("chart.name")}>
-      <div class="title"><h3>${x.t("chart.name")}</h3><span>${when.replace(", ", " ")}</span></div>
+      <h3>${when.replace(", ", " ") || x.t("chart.name")}</h3>
       <div class="legend">
-        ${reads.map(({ air, name, text }) => html`<button @click=${() => this.openDetails(air)}><i class=${air}></i><span>${name}</span> <b>${text}</b></button>`)}
+        ${legend.map(({ key, name, text }) => html`<button class=${key} @click=${() => this.openDetails(key)}><i class=${key}></i><span>${name}</span> <b>${text}</b></button>`)}
       </div>
       <div class="figure">
         <div
           class="plot" role="slider" tabindex="0" aria-label=${x.t("chart.name")} aria-valuemin="0" aria-valuemax="1440"
           aria-valuenow=${cursor === undefined || !day ? 1440 : Math.round((cursor - day.start) / MINUTE)}
-          aria-valuetext=${[when, ...reads.map(({ name, text }) => `${name} ${text}`)].filter(Boolean).join(", ")}
+          aria-valuetext=${[when, ...legend.map(({ name, text }) => `${name} ${text}`)].filter(Boolean).join(", ")}
           @pointerdown=${this.point} @pointermove=${this.point} @pointerleave=${this.leave} @pointercancel=${this.clear} @keydown=${this.press} @blur=${this.clear}
         >
           ${day
-            ? html`${day.axis.ticks.map((tick) => html`<div class="tick" style="top:${height(tick)}%"><span>${x.n(tick)}°</span></div>`)}
-                <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
-                  ${day.lines.map(({ air, path }) => svg`<path class=${air} d=${path}></path>`)}
-                </svg>
-                ${cursor === undefined
-                  ? nothing
-                  : html`<div class="cursor" style="left:${place(cursor)}%"></div>
-                      ${reads.map(({ air, value }) =>
-                        value === undefined ? nothing : html`<div class="dot ${air}" style="left:${place(cursor)}%;top:${height(value)}%"></div>`)}`}`
+            ? html`<div class="temperatures">
+                  ${day.axis.ticks.map((tick) => html`<div class="tick" style="top:${height(tick)}%"><span>${x.n(tick)}°</span></div>`)}
+                  <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
+                    ${day.lines.map(({ air, path }) => svg`<path class=${air} d=${path}></path>`)}
+                  </svg>
+                  ${cursor === undefined
+                    ? nothing
+                    : reads.map(({ air, value }) =>
+                        value === undefined ? nothing : html`<div class="dot ${air}" style="left:${place(cursor)}%;top:${height(value)}%"></div>`)}
+                </div>
+                ${day.heater.power.length
+                  ? html`<div class="power">
+                      ${day.heater.top ? html`<div class="tick" style="top:0"><span>${topText}</span></div>` : nothing}
+                      <div class="tick" style="top:100%"><span>${x.watts(0)}</span></div>
+                      <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
+                        ${day.heater.path ? svg`<path class="heater" d=${day.heater.path}></path>` : nothing}
+                      </svg>
+                    </div>`
+                  : nothing}
+                ${cursor === undefined ? nothing : html`<div class="cursor" style="left:${place(cursor)}%"></div>`}`
             : nothing}
         </div>
         ${day?.spans.length
@@ -223,9 +242,9 @@ class FlexitNordicCardChart extends LitElement {
     this.read(t);
   }
 
-  private openDetails(air: (typeof AIR)[number]): void {
+  private openDetails(key: "heater" | (typeof AIR)[number]): void {
     this.dispatchEvent(
-      new CustomEvent("hass-more-info", { detail: { entityId: this.map![air] }, bubbles: true, composed: true }),
+      new CustomEvent("hass-more-info", { detail: { entityId: this.map![key] }, bubbles: true, composed: true }),
     );
   }
 
@@ -247,10 +266,9 @@ class FlexitNordicCardChart extends LitElement {
     .supply { --line: var(--supply); }
     .extract { --line: var(--extract); }
     .exhaust { --line: var(--exhaust); }
-    .title { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-    h3 { flex: none; margin: 0; font-size: 16px; font-weight: 500; }
-    .title span { text-align: end; }
-    .legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(124px, 1fr)); gap: 0 12px; margin: 4px 0 8px; }
+    .heater { --line: var(--secondary-text-color); }
+    h3 { margin: 0; overflow: hidden; font-size: 16px; font-weight: 500; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+    .legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 50% - 6px), 1fr)); gap: 0 12px; margin: 4px 0 8px; }
     button {
       display: flex;
       align-items: center;
@@ -265,16 +283,23 @@ class FlexitNordicCardChart extends LitElement {
       cursor: pointer;
     }
     button i { flex: none; width: 12px; height: 3px; border-radius: 2px; background: var(--line); }
+    button i.heater { height: 10px; }
+    /* On a narrow screen it is alone in its row. */
+    button.heater { min-width: max-content; }
+    button span, button b { white-space: nowrap; }
     button b { font-weight: 500; font-variant-numeric: tabular-nums; }
     button:focus-visible, .plot:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
     /* Time goes from left to right in every language. */
-    .figure { direction: ltr; margin-left: 36px; }
-    .plot { position: relative; height: 180px; touch-action: pan-y; cursor: crosshair; }
+    .figure { direction: ltr; margin-left: 46px; }
+    .plot { position: relative; min-height: 180px; touch-action: pan-y; cursor: crosshair; }
+    .temperatures { position: relative; height: 180px; }
+    .power { position: relative; height: 36px; margin-top: 22px; }
     .plot > * { pointer-events: none; }
     svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
     path { fill: none; stroke: var(--line); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+    path.heater { fill: var(--line); stroke-width: 1; }
     .tick { position: absolute; inset-inline: 0; height: 1px; background: var(--divider-color, #8884); }
-    .tick span { position: absolute; right: calc(100% + 8px); top: -8px; line-height: 16px; }
+    .tick span { position: absolute; right: calc(100% + 8px); top: -8px; line-height: 16px; white-space: nowrap; }
     .tick span, .hours { font-size: 12px; color: var(--secondary-text-color); font-variant-numeric: tabular-nums; }
     .cursor { position: absolute; inset-block: 0; width: 1px; background: var(--secondary-text-color); }
     .dot {
@@ -302,17 +327,22 @@ class FlexitNordicCardChart extends LitElement {
 /** An hour closer to the edge than this percentage would not fit. */
 const EDGE = 4;
 
-function prepare(raw: Record<string, Raw | undefined>, map: EntityMap, start: number, end: number): Day | undefined {
+function prepare(raw: Record<string, Raw | undefined>, map: EntityMap, start: number, end: number, unit: unknown): Day | undefined {
   const lines = AIR.map((air) => ({ air, line: line(raw[map[air] ?? ""], start, end) })).filter((item) => item.line.length);
   if (!lines.length) return undefined;
   let [min, max] = [Infinity, -Infinity];
   for (const { v } of lines.flatMap((item) => item.line.flat())) [min, max] = [Math.min(min, v), Math.max(max, v)];
   const scale = axis(min, max);
+  const x = (t: number) => (((t - start) / DAY) * 1000).toFixed(1);
   const path = (parts: Line) =>
     parts.map((part) => `M${part.map(({ t, v }) =>
-      `${(((t - start) / DAY) * 1000).toFixed(1)} ${(((scale.to - v) / (scale.to - scale.from)) * 100).toFixed(2)}`).join("L")}`).join("");
+      `${x(t)} ${(((scale.to - v) / (scale.to - scale.from)) * 100).toFixed(2)}`).join("L")}`).join("");
+  const heater = power(raw[map.heater ?? ""], start, end, unit);
+  const top = roundUp(Math.max(0, ...heater.map(({ w }) => w)));
+  const bars = heater.filter(({ w }) => w > 0).map(({ from, to, w }) => `M${x(from)} 100V${(100 - (w / top) * 100).toFixed(1)}H${x(to)}V100Z`);
   return {
     start,
+    heater: { power: heater, top, path: bars.join("") },
     axis: scale,
     lines: lines.map((item) => ({ ...item, path: path(item.line) })),
     spans: spans(raw[map.plantState ?? ""], start, end),

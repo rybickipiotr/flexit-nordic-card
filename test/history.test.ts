@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { at, axis, clock, hours, line, spans, type Raw } from "../src/history.ts";
+import { at, axis, clock, hours, line, power, roundUp, spans, type Raw } from "../src/history.ts";
 import type { Hass } from "../src/types.ts";
 
 const START = Date.UTC(2026, 11, 22, 15, 0);
@@ -52,6 +52,21 @@ test("the axis has a few round numbers and does not blow up small changes", () =
     assert.ok(from <= low && to >= high && to - from >= 10, `${low}…${high}: ${from}…${to}`);
     assert.ok(ticks.length >= 3 && ticks.length <= 6, `${low}…${high}: ${ticks}`);
   }
+});
+
+test("the power of the heater holds until the next value and is in watts", () => {
+  const states = raw([0, "0.0"], [60, "1.5"], [70, "0.194"], [71, "0.0"], [90, "unavailable"], [100, "0.0"]);
+  const minute = ({ from, to, w }: { from: number; to: number; w: number }) => [(from - START) / MINUTE, (to - START) / MINUTE, w];
+  assert.deepEqual(power(states, START, START + 120 * MINUTE, "kW").map(minute), [
+    [0, 60, 0], [60, 70, 1500], [70, 71, 194], [71, 90, 0], [100, 120, 0],
+  ]);
+  assert.deepEqual(power(raw([0, "750"]), START, START + MINUTE, "W").map(minute), [[0, 1, 750]]);
+  assert.deepEqual(power(raw([0, "?"]), START, END, "kW"), []);
+  assert.deepEqual(power(undefined, START, END, "kW"), []);
+});
+
+test("the scale of the power ends with a round number", () => {
+  for (const [w, top] of [[1500, 1500], [1501, 2000], [1250, 1500], [194, 200], [0.6, 1], [9000, 10000], [2100, 3000]] as const) assert.equal(roundUp(w), top);
 });
 
 const hass = (locale: object, time_zone = "Europe/Warsaw") =>

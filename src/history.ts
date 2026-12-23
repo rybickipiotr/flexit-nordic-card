@@ -17,6 +17,12 @@ export interface Span {
   to: number;
 }
 
+export interface Power {
+  from: number;
+  to: number;
+  w: number;
+}
+
 const MINUTE = 60_000;
 /** Home Assistant stores only changes, so a longer silence means that the value stayed the same. */
 const SILENCE = 5 * MINUTE;
@@ -64,6 +70,23 @@ export function spans(raw: Raw = [], start: number, end: number): Span[] {
     else if (to > from) found.push({ state, from, to });
   });
   return found;
+}
+
+/** The power of the heater, which holds until the next value. */
+export function power(raw: Raw = [], start: number, end: number, unit: unknown): Power[] {
+  return spans(raw, start, end).flatMap(({ state, from, to }) => {
+    const value = Number.parseFloat(state);
+    return Number.isFinite(value) ? { from, to, w: watts(value, unit) } : [];
+  });
+}
+
+/** Rounded, because 0.0431 kW is not exactly 43.1 W in binary. */
+export const watts = (value: number, unit: unknown): number => (unit === "kW" ? Math.round(value * 1e6) / 1e3 : value);
+
+/** The next round number, for the top of a scale that begins at zero. */
+export function roundUp(value: number): number {
+  const digit = 10 ** Math.floor(Math.log10(value));
+  return [1, 1.5, 2, 3, 5, 10].map((step) => Number((step * digit).toPrecision(2))).find((top) => top >= value)!;
 }
 
 export interface Axis {
