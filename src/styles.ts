@@ -209,7 +209,19 @@ export const styles = css`
   .toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
   .groups { column-width: 350px; column-gap: 24px; }
   fieldset { break-inside: avoid; min-width: 0; margin: 0 0 20px; padding: 0; border: 0; }
-  legend { padding: 0 0 4px; font-size: 16px; font-weight: 500; }
+  legend {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 4px 0 8px;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.3;
+    text-align: center;
+  }
+  legend::before, legend::after { content: ""; flex: 1 0 16px; height: 1px; background: var(--secondary-text-color); }
   .setting {
     display: flex;
     justify-content: space-between;

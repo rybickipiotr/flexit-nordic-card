@@ -267,6 +267,35 @@ test("the settings are folded until they are wanted", async () => {
   assert.equal(await field(FAN).count(), 0);
 });
 
+for (const width of [320, 1200]) {
+  test(`the headings of the settings stand out at ${width} px`, async () => {
+    await open({ width });
+    const groups = await card().locator("fieldset").evaluateAll((list) =>
+      list.map((group) => {
+        const heading = group.querySelector("legend")!;
+        const text = document.createRange();
+        text.selectNodeContents(heading);
+        const middle = ({ left, width }: DOMRect) => left + width / 2;
+        const line = getComputedStyle(heading, "::before");
+        const size = (element: Element) => parseFloat(getComputedStyle(element).fontSize);
+        return {
+          name: heading.textContent!.trim(),
+          off: Math.abs(middle(text.getBoundingClientRect()) - middle(group.getBoundingClientRect())),
+          larger: size(heading) / size(group.querySelector(".setting > span, .mode")!),
+          weight: Number(getComputedStyle(heading).fontWeight),
+          line: parseFloat(line.width) * parseFloat(line.height),
+        };
+      }),
+    );
+    assert.equal(groups.length, 7);
+    for (const { name, off, larger, weight, line } of groups) {
+      assert.ok(off <= 1, `"${name}" is ${off} px from the middle`);
+      assert.ok(larger >= 1.25 && weight >= 600, `"${name}" looks like a setting: ${larger}, ${weight}`);
+      assert.ok(line >= 16, `"${name}" has no line next to it`);
+    }
+  });
+}
+
 test("show_settings and read_only remove the settings with their button", async () => {
   for (const options of [{ show_settings: false }, { read_only: true }, { scene: "offline" }]) {
     await show(options);
