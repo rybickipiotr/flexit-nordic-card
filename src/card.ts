@@ -1,6 +1,6 @@
 import { html, LitElement, nothing, svg, type PropertyValues } from "lit";
 import { live } from "lit/directives/live.js";
-import "./chart.ts";
+import { charted } from "./chart.ts";
 import { drawing } from "./draw/index.ts";
 import { CONFIRM_MS, Drafts } from "./drafts.ts";
 import { findEntities, pickDevice, suggestion, type EntityMap, type Key } from "./entities.ts";
@@ -34,6 +34,7 @@ class FlexitNordicCard extends LitElement {
     confirmOff: { state: true },
     message: { state: true },
     open: { state: true },
+    chartOpen: { state: true },
     visible: { state: true },
     settingMessage: { state: true },
     moving: { state: true },
@@ -50,6 +51,8 @@ class FlexitNordicCard extends LitElement {
   declare message?: string;
   /** The settings are unfolded. */
   declare open: boolean;
+  /** The charts are unfolded. */
+  declare chartOpen: boolean;
   declare settingMessage?: string;
   /** The position of the intake valve that was asked for, until its entity reports it. */
   declare moving?: string;
@@ -87,6 +90,7 @@ class FlexitNordicCard extends LitElement {
     this.busy = false;
     this.confirmOff = false;
     this.open = false;
+    this.chartOpen = false;
     this.visible = false;
   }
 
@@ -195,10 +199,15 @@ class FlexitNordicCard extends LitElement {
       <div class="content ${shown("drawing") && side.length ? "both" : ""}">
         ${shown("drawing") ? this.renderDrawing(r, map, device, x) : nothing}
         ${side.length ? html`<div class="side">${side}</div>` : nothing}
-        ${shown("chart")
-          ? html`<flexit-nordic-card-chart
-              .hass=${hass} .map=${map} .reading=${r} .texts=${x} .active=${this.visible}
-            ></flexit-nordic-card-chart>`
+        ${shown("chart") && charted(map)
+          ? html`<section class="history">
+              ${this.renderToggle(x.t("chart.name"), this.chartOpen, () => (this.chartOpen = !this.chartOpen))}
+              ${this.chartOpen
+                ? html`<flexit-nordic-card-chart
+                    .hass=${hass} .map=${map} .reading=${r} .texts=${x} .active=${this.visible}
+                  ></flexit-nordic-card-chart>`
+                : nothing}
+            </section>`
           : nothing}
         ${groups.length ? this.renderSettings(groups, x) : nothing}
       </div>
@@ -333,12 +342,17 @@ class FlexitNordicCard extends LitElement {
     </div>`;
   }
 
+  /** The button of a part that is folded until it is wanted. */
+  private renderToggle(name: string, open: boolean, toggle: () => void) {
+    return html`<button class="toggle" aria-expanded=${open} @click=${toggle}>
+      ${name}
+      <svg viewBox="0 0 24 24" aria-hidden="true">${svg`<path d=${MORE_ICON}></path>`}</svg>
+    </button>`;
+  }
+
   private renderSettings(groups: Group[], x: Texts) {
     return html`<section class="settings">
-      <button class="toggle" aria-expanded=${this.open} @click=${() => (this.open = !this.open)}>
-        ${x.t("settings.name")}
-        <svg viewBox="0 0 24 24" aria-hidden="true">${svg`<path d=${MORE_ICON}></path>`}</svg>
-      </button>
+      ${this.renderToggle(x.t("settings.name"), this.open, () => (this.open = !this.open))}
       ${this.settingMessage ? html`<p class="notice" role="alert">${this.settingMessage}</p>` : nothing}
       ${this.open
         ? html`<div class="groups">

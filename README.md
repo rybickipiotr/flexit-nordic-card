@@ -18,12 +18,32 @@ Unofficial: not made, endorsed or supported by Flexit.
   the card finds the unit and picks the drawing by its model and side, without any configuration
 - what the unit does now and why
 - the modes, and all the settings of the unit behind a button
-- the temperatures, the power of the heater and the states of the unit in the last 24 hours
+- the [last 24 hours](#last-24-hours) behind a button: the temperatures, the power of the heater, the states of the unit,
+  and the speeds of the fans and the rotor
 - if you have them: the [power consumption](#power-consumption-optional-needs-a-separate-meter) from your own meter, and
   a choice of [where the outdoor air comes from](#air-intake-optional-needs-your-own-valve)
 - light and dark themes, a layout that fits a phone screen, English and Polish
 
 <img src="https://raw.githubusercontent.com/rybickipiotr/flexit-nordic-card/main/docs/images/phone.png" alt="The card on a phone" width="300">
+
+### Last 24 hours
+
+The button *Last 24 hours* unfolds two charts. Point at a time in one of them, with a mouse, a finger or the arrow keys,
+and both show the values of that moment.
+
+The temperatures, with the power of the heater and the states of the unit below them:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rybickipiotr/flexit-nordic-card/main/docs/images/temperatures.png">
+  <img src="https://raw.githubusercontent.com/rybickipiotr/flexit-nordic-card/main/docs/images/temperatures-light.png" alt="The temperatures of the four air streams in the last 24 hours, read at a time when the unit was dehumidifying">
+</picture>
+
+The speeds of the supply fan, the exhaust fan and the rotor of the heat exchanger, in percent:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rybickipiotr/flexit-nordic-card/main/docs/images/speeds.png">
+  <img src="https://raw.githubusercontent.com/rybickipiotr/flexit-nordic-card/main/docs/images/speeds-light.png" alt="The speeds of the two fans and the rotor in the same 24 hours, read at the same time">
+</picture>
 
 ## Installation
 
@@ -134,7 +154,7 @@ All of them are optional, and all but `entities` and `show_settings` are in the 
 | `entities` | – | replaces single entities, by the names from `KEYS` in [`src/entities.ts`](src/entities.ts) |
 
 What your unit or your version of Home Assistant does not report is left out. The entities for the state of the unit
-(why it works as it does, and the coloured strip below the chart), the humidity setpoints, free cooling and the filter period are
+(why it works as it does, and the coloured strip below the temperatures), the humidity setpoints, free cooling and the filter period are
 only now being added to the integration, so a current release of Home Assistant may still lack them. The pictures here
 show a card that has them all.
 
@@ -169,7 +189,7 @@ npm test              # logic
 npm run typecheck
 npm run build         # dist/flexit-nordic-card.js
 npm run test:browser  # rendering, needs Chromium for playwright-core
-npm run images        # pictures of this page
+npm run images        # pictures of this page, or some of them: npm run images -- card phone
 ```
 
 `dev/index.html` shows the card without Home Assistant, after `npm run build:dev`. To release, publish a release on

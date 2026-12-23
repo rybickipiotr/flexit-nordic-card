@@ -76,6 +76,7 @@ function history(hass: Hass, end: number, { cold = true, stopped = false }): Rec
     supply_air_temperature: (m) => 20.5 + wave(m, 24, 15) + 0.4 * wave(m, 1.3),
     extract_air_temperature: (m) => 22.4 + 0.5 * wave(m, 12) + (m > 900 && m < 960 ? 1.2 : 0),
     exhaust_air_temperature: (m) => 13 + 5 * wave(m, 24, 15) + 0.6 * wave(m, 1.9),
+    heat_exchanger_speed: (m) => (stopped && m >= 600 && m < 700) || (m >= 1130 && m < 1330) ? 0 : Math.round(40 - 32 * wave(m, 24, 15) + 5 * wave(m, 1.1)),
   };
   const states: [minute: number, state: string][] = [[0, "normal_operation"], [330, "deicing_heat_exchanger"], [345, "normal_operation"],
     [900, "dehumidification_slope"], [990, "normal_operation"], [1130, "free_cooling"], [1330, "normal_operation"]];
@@ -83,9 +84,15 @@ function history(hass: Hass, end: number, { cold = true, stopped = false }): Rec
   // As an S7 does it: a shutdown for a minute, and then normal operation although nothing works.
   if (stopped) states.splice(3, 0, [600, "shutdown"], [601, "normal_operation"], [700, "startup"], [702, "normal_operation"]);
   const climate: typeof states = [[0, "fan_only"], ...(stopped ? [[600, "off"], [700, "fan_only"]] as typeof states : [])];
+  /** Away at night and in the end, Home in between, and at the top for the shower and the cooling. */
+  const fan = (home: number, deicing: number): typeof states => [[0, home], [120, 35], [330, deicing], [345, 35], [540, home],
+    ...(stopped ? [[600, 0], [700, home]] : []), [900, 100], [990, home], [1130, 100], [1330, 35]].map(([minute, speed]) => [minute!, String(speed)]);
   const at = (minute: number) => (end - (1440 - minute) * MINUTE) / 1000;
   return Object.fromEntries(Object.values(hass.entities).flatMap(({ entity_id, translation_key }): [string, Raw][] => {
-    const changes = { flexit_bacnet: climate, plant_state: states, electric_heater_power: heater }[translation_key!];
+    const changes = {
+      flexit_bacnet: climate, plant_state: states, electric_heater_power: heater,
+      supply_air_fan_control_signal: fan(70, 40), exhaust_air_fan_control_signal: fan(90, 90),
+    }[translation_key!];
     if (changes) return [[entity_id, changes.map(([minute, s]) => ({ s, lu: at(minute) }))]];
     const read = value[translation_key!];
     return read ? [[entity_id, Array.from({ length: 720 }, (_, i) => ({ s: read(i * 2).toFixed(1), lu: at(i * 2) }))]] : [];

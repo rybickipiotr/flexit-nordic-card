@@ -23,7 +23,7 @@ const errors: string[] = [];
 before(async () => {
   await mkdir("shots", { recursive: true });
   browser = await chromium.launch();
-  page = await browser.newPage({ viewport: { width: 1240, height: 1000 } });
+  page = await browser.newPage({ viewport: { width: 1240, height: 1800 } });
   page.setDefaultTimeout(3000);
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => {
@@ -711,37 +711,132 @@ test("a change in another part of the house does not redraw the card", async () 
 });
 
 const chart = () => card().locator("flexit-nordic-card-chart");
-const slider = () => chart().getByRole("slider");
+const slider = () => chart().getByRole("slider", { name: /^Temp/ });
+const speeds = () => chart().getByRole("slider", { name: /^(Prędkości|Speeds)$/ });
+const unfold = () => button(/^(Ostatnia doba|Last 24 hours)$/).click();
 const asked = () => page.evaluate(() => preview.asked.length);
 const reads = async () => (await chart().locator("section").innerText()).replace(/\s+/g, " ");
 /** The screen that the card is on has to tell that it is visible, which takes a moment. */
 const drawn = () => chart().locator("path").nth(3).waitFor({ state: "attached" });
+const showChart = async (options: Show = {}) => {
+  await show(options);
+  await unfold();
+  await drawn();
+};
+
+test("the charts are folded until they are wanted, and their history is not loaded before", async () => {
+  await show();
+  await page.waitForFunction(() => (document.querySelector("flexit-nordic-card") as unknown as { visible: boolean }).visible);
+  assert.equal(await button("Ostatnia doba").getAttribute("aria-expanded"), "false");
+  assert.equal(await chart().count(), 0);
+  assert.equal(await asked(), 0);
+  await unfold();
+  await drawn();
+  assert.equal(await button("Ostatnia doba").getAttribute("aria-expanded"), "true");
+  assert.equal(await asked(), 1);
+  assert.equal(await field(FAN).count(), 0, "the settings stay folded");
+  await unfold();
+  assert.equal(await chart().count(), 0);
+});
+
+for (const width of [320, 420, 760, 1200]) {
+  test(`nothing overlaps in the charts at ${width} px`, async () => {
+    const problems: string[] = [];
+    for (const [language, theme] of [["pl", "dark"], ["en", "light"]] as const) {
+      await showChart({ width, language, theme });
+      problems.push(...(await page.evaluate(layoutProblems)).map((problem) => `${language}: ${problem}`));
+      const box = (await speeds().boundingBox())!;
+      await page.mouse.move(box.x + box.width * (930 / 1440), box.y + 20);
+      await chart().locator(".cursor").first().waitFor();
+      problems.push(...(await page.evaluate(layoutProblems)).map((problem) => `${language}, reading: ${problem}`));
+      await card().screenshot({ path: `shots/chart-${width}-${language}.png` });
+      await page.mouse.move(0, 0);
+    }
+    assert.deepEqual(problems, []);
+  });
+}
+
+test("the second chart shows the speeds of the fans and of the rotor in percent", async () => {
+  await showChart();
+  const group = chart().getByRole("group", { name: "Prędkości" });
+  assert.equal(await group.locator("path").count(), 3);
+  assert.match((await group.innerText()).replace(/\s+/g, " "), /^Prędkości Nawiew 35\s?% Wyrzutnia 35\s?% Rotor 5\s?% 0\s?% 25\s?% 50\s?% 75\s?% 100\s?% /);
+  const opened = card().evaluate((element) => new Promise((resolve) =>
+    element.addEventListener("hass-more-info", (event) => resolve((event as CustomEvent).detail.entityId))));
+  await group.getByRole("button", { name: /Rotor/ }).click();
+  assert.equal(await opened, "sensor.flexit_nordic_predkosc_wymiennika");
+});
+
+test("both charts show the same day and are read together, whichever the pointer is over", async () => {
+  await showChart();
+  const now = await reads();
+  const [above, below] = [(await slider().boundingBox())!, (await speeds().boundingBox())!];
+  assert.deepEqual([below.x, below.width], [above.x, above.width]);
+  assert.ok(below.y > above.y + above.height);
+  const found: string[] = [];
+  for (const box of [above, below]) {
+    // A quarter of an hour of deicing, with the supply fan slower than the exhaust fan.
+    await page.mouse.move(box.x + box.width * (337 / 1440), box.y + 20);
+    found.push(await reads());
+    const cursors = await chart().locator(".cursor").evaluateAll((list) => list.map((item) => item.getBoundingClientRect().left));
+    assert.equal(cursors.length, 2);
+    assert.equal(cursors[0], cursors[1]);
+    assert.equal(await chart().locator(".dot").count(), 7);
+    await page.mouse.move(box.x + box.width / 2, 0);
+    assert.equal(await reads(), now);
+  }
+  assert.equal(found[0], found[1]);
+  assert.match(found[0]!, /^\d\d:\d\d Odszranianie Czerpnia .*\d\d:\d\d Odszranianie Nawiew 40\s?% Wyrzutnia 90\s?% Rotor \d+\s?%/);
+});
+
+test("the speeds can be read with the keyboard", async () => {
+  await showChart();
+  await speeds().focus();
+  await page.keyboard.press("Home");
+  assert.match((await speeds().getAttribute("aria-valuetext"))!, /^\d\d:\d\d, Normalna praca, Nawiew 70\s?%, Wyrzutnia 90\s?%, Rotor \d+\s?%$/);
+  await page.keyboard.press("Escape");
+  assert.equal(await chart().locator(".cursor").count(), 0);
+});
+
+test("two fans with the same speed are two lines next to each other", async () => {
+  await showChart();
+  // Both are at 100 % at the top, so a line that hides the other would have the same top edge.
+  const [supply, exhaust] = await Promise.all(["supplyFan", "exhaustFan"].map(async (key) => (await chart().locator(`path.${key}`).boundingBox())!));
+  const apart = exhaust!.y - supply!.y;
+  assert.ok(apart >= 1.9 && apart <= 2.1, `${apart} px apart`);
+});
+
+test("a unit that does not report the speeds has only the temperatures", async () => {
+  await showChart();
+  await report({ set: { supply_air_fan_control_signal: null, exhaust_air_fan_control_signal: null, heat_exchanger_speed: null } });
+  await drawn();
+  assert.equal(await speeds().count(), 0);
+  assert.equal(await slider().count(), 1);
+});
 
 test("the chart shows four temperatures of the last day and the states of the unit", async () => {
-  await show();
-  await drawn();
+  await showChart();
   const [message] = await page.evaluate(() => preview.asked);
   const { start_time, end_time, entity_ids, ...rest } = message as { start_time: string; end_time: string; entity_ids: string[] };
   assert.equal(Date.parse(end_time) - Date.parse(start_time), 24 * 3_600_000);
-  assert.equal(entity_ids.length, 7);
+  assert.equal(entity_ids.length, 10);
   assert.deepEqual(rest, {
     type: "history/history_during_period", minimal_response: true, no_attributes: true, significant_changes_only: false,
   });
-  assert.equal(await chart().locator(".temperatures path").count(), 4);
+  assert.equal(await chart().locator("path:is(.outside, .supply, .extract, .exhaust)").count(), 4);
   assert.match(await reads(), /Czerpnia 9,8° .*Nawiew 21,5° .*Wywiew 22,1° .*Wyrzutnia 17,0°/);
   assert.equal(await chart().locator(".strip .info").count(), 3);
 });
 
 test("the chart reads the values under the pointer and forgets them when it leaves", async () => {
-  await show();
-  await drawn();
+  await showChart();
   const now = await reads();
   const box = (await slider().boundingBox())!;
   // An hour of dehumidification began 9 hours ago.
   await page.mouse.move(box.x + box.width * (930 / 1440), box.y + 20);
   assert.match(await reads(), /\d\d:\d\d Osuszanie/);
   assert.match(await reads(), /Wywiew 2[34],\d°/);
-  assert.equal(await chart().locator(".dot").count(), 4);
+  assert.equal(await chart().locator(".dot:is(.outside, .supply, .extract, .exhaust)").count(), 4);
   await page.mouse.move(box.x + box.width / 2, box.y - 200);
   assert.equal(await reads(), now);
 });
@@ -758,8 +853,7 @@ test("the switches of the heater and of the free cooling do not say that they wo
 });
 
 test("the chart shows when the heater worked and with what power", async () => {
-  await show();
-  await drawn();
+  await showChart();
   const heater = chart().locator(".power path");
   assert.equal(await heater.count(), 1);
   assert.match(await reads(), /Nagrzewnica 0 W .*1,5 kW/);
@@ -780,21 +874,18 @@ test("the chart shows when the heater worked and with what power", async () => {
 
 test("a day without heating has an empty strip, and a unit without a heater has none", async () => {
   await page.evaluate(() => { preview.history = "warm"; });
-  await show();
-  await drawn();
+  await showChart();
   assert.equal(await chart().locator(".power").count(), 1);
   assert.equal(await chart().locator(".power path").count(), 0);
   await page.evaluate(() => { preview.history = "day"; });
-  await show({ scene: "no_heater" });
-  await drawn();
+  await showChart({ scene: "no_heater" });
   assert.equal(await chart().locator(".power").count(), 0);
   assert.doesNotMatch(await reads(), /Nagrzewnica/);
 });
 
 test("the chart shows when the unit was switched off", async () => {
   await page.evaluate(() => { preview.history = "stopped"; });
-  await show();
-  await drawn();
+  await showChart();
   await page.evaluate(() => { preview.history = "day"; });
   const box = (await slider().boundingBox())!;
   await page.mouse.move(box.x + box.width * (650 / 1440), box.y + 20);
@@ -806,9 +897,8 @@ test("the chart shows when the unit was switched off", async () => {
 
 test("the name of the chart is in the middle, and reading does not move the chart", async () => {
   for (const width of [340, 1200]) {
-    await show({ width });
-    await drawn();
-    const title = (await chart().locator("h3").evaluate((element) => {
+    await showChart({ width });
+    const title = (await chart().locator("h3").first().evaluate((element) => {
       const range = document.createRange();
       range.selectNodeContents(element);
       const { left, right } = range.getBoundingClientRect();
@@ -827,8 +917,7 @@ test("the name of the chart is in the middle, and reading does not move the char
 });
 
 test("the chart can be read with the keyboard", async () => {
-  await show();
-  await drawn();
+  await showChart();
   await slider().focus();
   await page.keyboard.press("ArrowLeft");
   const first = await slider().getAttribute("aria-valuetext");
@@ -841,17 +930,15 @@ test("the chart can be read with the keyboard", async () => {
 });
 
 test("the name of an air stream opens its history in Home Assistant", async () => {
-  await show();
-  await drawn();
+  await showChart();
   const opened = card().evaluate((element) => new Promise((resolve) =>
     element.addEventListener("hass-more-info", (event) => resolve((event as CustomEvent).detail.entityId))));
-  await chart().getByRole("button", { name: /Wyrzutnia/ }).click();
+  await chart().getByRole("group", { name: "Temperatury" }).getByRole("button", { name: /Wyrzutnia/ }).click();
   assert.equal(await opened, "sensor.flexit_nordic_temperatura_powietrza_wyrzucanego");
 });
 
 test("the chart loads again every five minutes, but only while it is on the screen", async () => {
-  await show();
-  await drawn();
+  await showChart();
   assert.equal(await asked(), 1);
   await page.clock.fastForward(4 * 60_000);
   await report({});
@@ -866,20 +953,20 @@ test("the chart loads again every five minutes, but only while it is on the scre
   await page.waitForFunction(() => preview.asked.length === 3);
 });
 
-test("without any history the card has no chart and no error", async () => {
+test("without any history the card says so instead of drawing empty charts", async () => {
   for (const history of ["nothing", "error"] as const) {
     await page.evaluate((answer) => { preview.history = answer; }, history);
     await show();
-    await page.waitForFunction(() => preview.asked.length === 1);
-    await chart().locator("section").waitFor({ state: "detached" });
+    await unfold();
+    await chart().getByText("Brak historii w Home Assistant").waitFor();
+    assert.equal(await chart().getByRole("slider").count(), 0);
     assert.equal(await button(/^Dom/).count(), 1);
     assert.equal(await card().getByRole("alert").count(), 0);
   }
   await page.evaluate(() => { preview.history = "day"; });
   await show({ hide: ["chart"] });
-  assert.equal(await chart().count(), 0);
-  await show({ scene: "upstream" });
-  await drawn();
+  assert.equal(await button("Ostatnia doba").count(), 0);
+  await showChart({ scene: "upstream" });
   assert.equal(await chart().locator(".strip").count(), 0);
 });
 
@@ -894,8 +981,7 @@ const touch = (types: string[], part: number) => slider().evaluate((plot, [names
 }, [types, part] as const);
 
 test("a touch leaves the values until the next one elsewhere, and scrolling the page leaves nothing", async () => {
-  await show();
-  await drawn();
+  await showChart();
   const now = await reads();
   await touch(["pointerdown", "pointermove", "pointerup", "pointerleave"], 0.5);
   assert.notEqual(await reads(), now);
@@ -906,8 +992,7 @@ test("a touch leaves the values until the next one elsewhere, and scrolling the 
 });
 
 test("a time that is older than a day is no longer read", async () => {
-  await show();
-  await drawn();
+  await showChart();
   const now = await reads();
   await touch(["pointerdown", "pointerup", "pointerleave"], 0.001);
   assert.notEqual(await reads(), now);
@@ -918,8 +1003,7 @@ test("a time that is older than a day is no longer read", async () => {
 });
 
 test("the chart goes on loading after the card was moved to another view and back", async () => {
-  await show();
-  await drawn();
+  await showChart();
   await page.evaluate(() => {
     const main = document.querySelector("main")!;
     const element = main.firstChild!;
@@ -932,8 +1016,7 @@ test("the chart goes on loading after the card was moved to another view and bac
 });
 
 test("the lines of one unit are not shown for another", async () => {
-  await show();
-  await drawn();
+  await showChart();
   await page.evaluate(async () => {
     preview.history = "error";
     const element = document.querySelector("flexit-nordic-card") as HTMLElement & { setConfig(config: object): void; updateComplete: Promise<unknown> };
@@ -944,18 +1027,8 @@ test("the lines of one unit are not shown for another", async () => {
   await page.evaluate(() => { preview.history = "day"; });
 });
 
-test("without a chart there is no gap in its place", async () => {
-  await page.evaluate(() => { preview.history = "nothing"; });
-  await show();
-  await page.waitForFunction(() => preview.asked.length === 1);
-  await chart().waitFor({ state: "hidden" });
-  assert.equal(await chart().evaluate((element) => getComputedStyle(element).display), "none");
-  await page.evaluate(() => { preview.history = "day"; });
-});
-
 test("the chart follows a change of the theme at once", async () => {
-  await show();
-  await drawn();
+  await showChart();
   assert.equal(await chart().locator("section.dark").count(), 1);
   await page.evaluate(async () => {
     const element = document.querySelector("flexit-nordic-card") as HTMLElement & { hass: object; updateComplete: Promise<unknown> };

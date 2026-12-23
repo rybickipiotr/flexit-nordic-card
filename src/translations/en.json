@@ -47,7 +47,11 @@
     "power": "Power consumption"
   },
   "chart": {
-    "name": "Last 24 hours"
+    "name": "Last 24 hours",
+    "temperatures": "Temperatures",
+    "speeds": "Speeds",
+    "rotor": "Rotor",
+    "none": "No history in Home Assistant"
   },
   "settings": {
     "name": "Settings",

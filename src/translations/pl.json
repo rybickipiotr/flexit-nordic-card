@@ -47,7 +47,11 @@
     "power": "Pobór prądu"
   },
   "chart": {
-    "name": "Ostatnia doba"
+    "name": "Ostatnia doba",
+    "temperatures": "Temperatury",
+    "speeds": "Prędkości",
+    "rotor": "Rotor",
+    "none": "Brak historii w Home Assistant"
   },
   "settings": {
     "name": "Ustawienia",
