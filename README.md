@@ -12,6 +12,8 @@ Unofficial: not made, endorsed or supported by Flexit.
   <img src="https://raw.githubusercontent.com/rybickipiotr/flexit-nordic-card/main/docs/images/card-light.webp" alt="The card with a Nordic S7: the fans and the rotor turn and the air flows">
 </picture>
 
+## Features
+
 - a cross-section of your unit with the temperatures, the fans, the rotor, the heater, the filter and the humidity;
   the card finds the unit and picks the drawing by its model and side, without any configuration
 - what the unit does now and why
