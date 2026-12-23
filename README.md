@@ -33,6 +33,21 @@ Then add the card *Flexit Nordic* to a dashboard, or in YAML:
 type: custom:flexit-nordic-card
 ```
 
+## Power consumption (optional, needs a separate meter)
+
+**The power consumption does not come from the Flexit Nordic (BACnet) integration.** A Flexit unit reports only the
+power of its heater, not what the whole unit draws. To see that on the card, you need a sensor of your own from another
+integration, for example a smart plug or an energy meter on the supply of the unit. Choose it as *Power meter* in the
+editor of the card, or in YAML:
+
+```yaml
+type: custom:flexit-nordic-card
+power_entity: sensor.my_smart_plug_power
+```
+
+Any `sensor` in W or kW will do. Without it the card works the same and only leaves the power consumption out.
+The pictures here show a card with such a meter.
+
 ## Options
 
 All of them are optional, and all but `entities` and `show_settings` are in the editor of the card.
@@ -41,7 +56,7 @@ All of them are optional, and all but `entities` and `show_settings` are in the 
 |---|---|---|
 | `device_id` | the only unit | needed only with several units |
 | `orientation` | `auto` | left- or right-hand version of the unit: `auto` (from the model), `left`, `right` |
-| `power_entity` | – | a power sensor, for example of a smart plug; without it the card shows no power consumption |
+| `power_entity` | – | a power sensor from outside the Flexit integration, see [Power consumption](#power-consumption-optional-needs-a-separate-meter) |
 | `hide` | – | a list of sections: `drawing`, `status`, `modes`, `indicators`, `chart`, `settings` |
 | `show_settings` | `true` | `false` is the same as `settings` in `hide` |
 | `read_only` | `false` | hides everything that changes the unit |
