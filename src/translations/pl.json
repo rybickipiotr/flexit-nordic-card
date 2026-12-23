@@ -46,6 +46,9 @@
     "filter": "Filtr",
     "power": "Pobór prądu"
   },
+  "chart": {
+    "name": "Ostatnia doba"
+  },
   "settings": {
     "name": "Ustawienia",
     "temperature": "Temperatura",

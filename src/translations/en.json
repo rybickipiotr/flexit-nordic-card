@@ -46,6 +46,9 @@
     "filter": "Filter",
     "power": "Power consumption"
   },
+  "chart": {
+    "name": "Last 24 hours"
+  },
   "settings": {
     "name": "Settings",
     "temperature": "Temperature",

@@ -206,7 +206,7 @@ export const styles = css`
   .confirm p { flex: 1 1 100%; }
 
   /* Settings */
-  .content.both > .settings { grid-column: 1 / -1; }
+  .content.both > :is(.settings, flexit-nordic-card-chart) { grid-column: 1 / -1; }
   .settings { display: flex; flex-direction: column; gap: 12px; }
   .toggle { display: flex; justify-content: center; align-items: center; gap: 4px; }
   .toggle svg { width: 24px; height: 24px; margin: 0; fill: currentColor; }

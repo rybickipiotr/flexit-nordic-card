@@ -1,5 +1,6 @@
 /** Preview of the card without Home Assistant: every situation, model, language and width. */
 import "../src/card.ts";
+import type { Raw } from "../src/history.ts";
 import type { CardConfig, Hass } from "../src/types.ts";
 import { fixture, type FixtureOptions } from "../test/fixture.ts";
 
@@ -64,6 +65,27 @@ export const SCENES: Record<string, FixtureOptions> = {
   upstream: { upstreamOnly: true },
 };
 
+const MINUTE = 60_000;
+
+/** A day in which it froze at night, somebody had a shower and the unit cooled the house for a while. */
+function history(hass: Hass, end: number): Record<string, Raw> {
+  const wave = (minute: number, hours: number, shift = 0) => Math.sin(((minute / 60 - shift) / hours) * 2 * Math.PI);
+  const value: Record<string, (minute: number) => number> = {
+    outside_air_temperature: (m) => 4 + 7 * wave(m, 24, 15) + 0.3 * wave(m, 0.7),
+    supply_air_temperature: (m) => 20.5 + wave(m, 24, 15) + 0.4 * wave(m, 1.3),
+    extract_air_temperature: (m) => 22.4 + 0.5 * wave(m, 12) + (m > 900 && m < 960 ? 1.2 : 0),
+    exhaust_air_temperature: (m) => 13 + 5 * wave(m, 24, 15) + 0.6 * wave(m, 1.9),
+  };
+  const states: [minute: number, state: string][] = [[0, "normal_operation"], [330, "deicing_heat_exchanger"], [345, "normal_operation"],
+    [900, "dehumidification_slope"], [990, "normal_operation"], [1130, "free_cooling"], [1330, "normal_operation"]];
+  const at = (minute: number) => (end - (1440 - minute) * MINUTE) / 1000;
+  return Object.fromEntries(Object.values(hass.entities).flatMap(({ entity_id, translation_key }): [string, Raw][] => {
+    if (translation_key === "plant_state") return [[entity_id, states.map(([minute, s]) => ({ s, lu: at(minute) }))]];
+    const read = value[translation_key!];
+    return read ? [[entity_id, Array.from({ length: 720 }, (_, i) => ({ s: read(i * 2).toFixed(1), lu: at(i * 2) }))]] : [];
+  }));
+}
+
 export interface Show extends CardConfig {
   scene?: string;
   model?: string;
@@ -73,8 +95,13 @@ export interface Show extends CardConfig {
 }
 
 const calls: string[] = [];
+/** When the card asked for the history, and what it asked. */
+const asked: Record<string, unknown>[] = [];
 const api = {
   calls,
+  asked,
+  /** What Home Assistant answers: a day, nothing at all or an error. */
+  history: "day" as "day" | "nothing" | "error",
   scenes: Object.keys(SCENES),
   /** Makes the n-th service call fail. */
   failAt: 0,
@@ -82,11 +109,11 @@ const api = {
   /** Home Assistant reports something new. */
   async update(options: FixtureOptions) {
     const card = document.querySelector("flexit-nordic-card") as HTMLElement & { hass: Hass; updateComplete: Promise<unknown> };
-    card.hass = { ...fixture(options), callService: card.hass.callService };
+    card.hass = { ...fixture(options), callService: card.hass.callService, callWS: card.hass.callWS };
     await card.updateComplete;
   },
   async show({ scene = "now", model = "S7 SW RER", language = "pl", theme = "dark", width = 1200, ...config }: Show = {}) {
-    calls.length = 0;
+    calls.length = asked.length = 0;
     document.body.className = theme;
     const main = document.querySelector("main")!;
     main.style.width = `${width}px`;
@@ -97,6 +124,12 @@ const api = {
     hass.callService = async (domain, service, data) => {
       calls.push([domain, service, data.preset_mode ?? data.hvac_mode ?? data.temperature ?? data.value ?? data.option ?? ""].join(" ").trim());
       if (calls.length === api.failAt) throw new Error("no answer");
+    };
+    hass.themes = { darkMode: theme === "dark" };
+    hass.callWS = async <T,>(message: Record<string, unknown>) => {
+      asked.push(message);
+      if (api.history === "error") throw { code: "unknown_command", message: "Unknown command." };
+      return (api.history === "day" ? history(hass, Date.now()) : {}) as T;
     };
     api.hass = hass;
     const card = document.createElement("flexit-nordic-card") as HTMLElement & {

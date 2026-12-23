@@ -1,5 +1,6 @@
 import { html, LitElement, nothing, svg, type PropertyValues } from "lit";
 import { live } from "lit/directives/live.js";
+import "./chart.ts";
 import { drawing } from "./draw/index.ts";
 import { CONFIRM_MS, Drafts } from "./drafts.ts";
 import { findEntities, pickDevice, type EntityMap, type Key } from "./entities.ts";
@@ -31,6 +32,7 @@ class FlexitNordicCard extends LitElement {
     confirmOff: { state: true },
     message: { state: true },
     open: { state: true },
+    visible: { state: true },
     settingMessage: { state: true },
   };
 
@@ -45,6 +47,8 @@ class FlexitNordicCard extends LitElement {
   /** The settings are unfolded. */
   declare open: boolean;
   declare settingMessage?: string;
+  /** The card is on the screen. */
+  declare visible: boolean;
 
   private watched: string[] = [];
   private timer?: ReturnType<typeof setTimeout>;
@@ -73,6 +77,7 @@ class FlexitNordicCard extends LitElement {
     this.busy = false;
     this.confirmOff = false;
     this.open = false;
+    this.visible = false;
   }
 
   setConfig(config: CardConfig): void {
@@ -109,7 +114,10 @@ class FlexitNordicCard extends LitElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    this.observer = new IntersectionObserver(([entry]) => this.toggleAttribute("paused", !entry!.isIntersecting));
+    this.observer = new IntersectionObserver((entries) => {
+      this.visible = entries.at(-1)!.isIntersecting;
+      this.toggleAttribute("paused", !this.visible);
+    });
     this.observer.observe(this);
   }
 
@@ -162,6 +170,11 @@ class FlexitNordicCard extends LitElement {
       <div class="content ${shown("drawing") && side.length ? "both" : ""}">
         ${shown("drawing") ? this.renderDrawing(r, map, device, x) : nothing}
         ${side.length ? html`<div class="side">${side}</div>` : nothing}
+        ${shown("chart")
+          ? html`<flexit-nordic-card-chart
+              .hass=${hass} .map=${map} .reading=${r} .texts=${x} .active=${this.visible}
+            ></flexit-nordic-card-chart>`
+          : nothing}
         ${groups.length ? this.renderSettings(groups, x) : nothing}
       </div>
     </ha-card>`;

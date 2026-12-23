@@ -37,6 +37,12 @@ const STATES: Record<string, [Severity, TextKey]> = {
   smoke_extract_supply_exhaust: ["alert", "state.smoke"],
 };
 
+/** The name of a state of the plant, with the one from Home Assistant for a state that the card does not know. */
+export function plantState(state: string, text: string, x: Texts): { severity: Severity; title: string } {
+  const [severity, name] = STATES[state] ?? (["warning"] as const);
+  return { severity, title: name ? x.t(name) : text };
+}
+
 /** Says what the unit does and why, using only what it reports. */
 export function headline(r: Reading, x: Texts): Headline {
   return { ...reason(r, x), filter: r.filterDirty ? x.t("status.filter") : undefined };
@@ -47,8 +53,7 @@ function reason(r: Reading, x: Texts): Omit<Headline, "filter"> {
 
   // Without the plant state only some of the reasons are known.
   const plant = r.plantState ?? (r.freeCooling ? "free_cooling" : r.slope ? "dehumidification_slope" : undefined);
-  const [severity, name] = (plant !== undefined && STATES[plant]) || (["warning"] as const);
-  const title = name ? x.t(name) : r.plantText!;
+  const { severity, title } = plantState(plant ?? "", r.plantText ?? "", x);
 
   if (plant !== undefined && severity === "alert") return { severity, title };
   if (r.off) return { severity: "alert", title: x.t("state.off"), text: x.t("status.off_text") };

@@ -140,6 +140,7 @@ export function fixture(options: FixtureOptions = {}): Hass {
     config: { unit_system: { temperature: "°C" } },
     formatEntityState: (entity, state = entity.state) =>
       (PLANT_STATES[state] ?? OPTIONS[state])?.[language === "pl" ? 1 : 0] ?? state,
+    callWS: async () => ({}) as never,
     callService: async () => undefined,
   };
 }

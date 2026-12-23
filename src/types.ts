@@ -27,7 +27,9 @@ export interface Hass {
   devices: Record<string, DeviceEntry>;
   locale: { language: string; number_format?: string; time_format?: string; time_zone?: string };
   config?: { unit_system: { temperature: string }; time_zone?: string };
+  themes?: { darkMode?: boolean };
   formatEntityState(entity: EntityState, state?: string): string;
+  callWS<T>(message: { type: string } & Record<string, unknown>): Promise<T>;
   callService(domain: string, service: string, data: Record<string, unknown>): Promise<unknown>;
 }
 
@@ -35,7 +37,8 @@ export type Side = "left" | "right";
 
 export type Mode = "away" | "home" | "high" | "fireplace" | "hood" | "off";
 
-export type Section = "drawing" | "status" | "modes" | "indicators";
+export const SECTIONS = ["drawing", "status", "modes", "indicators", "chart"] as const;
+export type Section = (typeof SECTIONS)[number];
 
 export interface CardConfig {
   type?: string;
