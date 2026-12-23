@@ -229,11 +229,11 @@ class FlexitNordicCardChart extends LitElement {
     .title { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
     h3 { flex: none; margin: 0; font-size: 16px; font-weight: 500; }
     .title span { text-align: end; }
-    .legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 0 16px; margin: 4px 0 8px; }
+    .legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(124px, 1fr)); gap: 0 12px; margin: 4px 0 8px; }
     button {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       min-height: 32px;
       padding: 0;
       border: 0;
@@ -243,7 +243,7 @@ class FlexitNordicCardChart extends LitElement {
       font: inherit;
       cursor: pointer;
     }
-    button i { flex: none; width: 16px; height: 3px; border-radius: 2px; background: var(--line); }
+    button i { flex: none; width: 12px; height: 3px; border-radius: 2px; background: var(--line); }
     button b { font-weight: 500; font-variant-numeric: tabular-nums; }
     button:focus-visible, .plot:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
     /* Time goes from left to right in every language. */

@@ -146,7 +146,7 @@ Object.assign(window, { preview: api });
 
 const options = {
   scene: api.scenes,
-  model: ["S7 SW RER", "S7 SW REL", "CL4 RER", "899999"],
+  model: ["S7 SW RER", "S7 SW REL", "KS3 RER", "KS3 REL", "WH4", "CL4 RER", "CL4 REL", "L6 SW", "899999"],
   language: ["pl", "en"],
   theme: ["dark", "light"],
   width: ["1200", "420", "320"],

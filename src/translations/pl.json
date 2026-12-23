@@ -103,6 +103,7 @@
     "heater": "Nagrzewnica",
     "heater_off": "Wyłączona",
     "heater_off_short": "Wył.",
+    "heat_pump": "Pompa ciepła",
     "name": "Przekrój centrali wentylacyjnej",
     "unknown_model": "Model {model} jest nieznany, więc to schemat ogólny."
   },

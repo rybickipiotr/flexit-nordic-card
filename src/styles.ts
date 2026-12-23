@@ -89,6 +89,8 @@ export const styles = css`
     text, text.mid { font-size: 22px; }
     text.big { font-size: 32px; }
     text.value { font-size: 26px; }
+    /* Without the second line the first one moves to the middle of its display. */
+    .boxed text.value { transform: translateY(10px); }
     .content { padding: 12px; }
   }
   .dim { opacity: 0.5; }

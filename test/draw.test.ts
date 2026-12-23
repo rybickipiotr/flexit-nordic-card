@@ -113,22 +113,80 @@ test("a filter without a counter shows only its name", () => {
   assert.doesNotMatch(picture, /undefined|NaN/);
 });
 
-test("the air streams have the same names at every width", () => {
-  for (const model_id of ["S7 SW RER", "CL4 RER"]) {
-    const names = labels(draw({ model_id })).map((label) => label.text);
-    for (const name of ["Nawiew", "Wywiew", "Czerpnia", "Wyrzutnia"]) {
-      assert.equal(names.filter((text) => text === name).length, 1, `${model_id}: ${name}`);
-    }
+const MODELS = ["S2", "S3", "S4", "S7 SW", "KS3", "W4", "WH4", "WH4 XL", "CL2", "CL3", "CL4", "L6 SW"];
+const streams = ["Nawiew", "Wywiew", "Czerpnia", "Wyrzutnia"];
+const names = (markup: string) => labels(markup).map((label) => label.text);
+
+test("the air streams have the same names at every width and in every drawing", () => {
+  for (const model_id of [...MODELS, "899999"]) {
+    const found = names(draw({ model_id }));
+    for (const name of streams) assert.equal(found.filter((text) => text === name).length, 1, `${model_id}: ${name}`);
   }
 });
 
-test("a unit without its own drawing gets the neutral one, on the right side", () => {
-  const right = draw({ model_id: "CL4 RER" });
-  const left = draw({ model_id: "CL4 REL" });
-  assert.doesNotMatch(right, /class="cabinet"/);
-  const side = (markup: string, text: string) => labels(markup).find((label) => label.text === text)!.x;
-  assert.ok(side(right, "Nawiew") < side(right, "Czerpnia"));
-  assert.ok(side(left, "Nawiew") > side(left, "Czerpnia"));
+test("the ducts of the house and of the outside are on the sides that the manuals show", () => {
+  const order = (model_id: string) => names(draw({ model_id })).filter((text) => streams.includes(text));
+  assert.deepEqual(order("KS3 RER"), ["Wyrzutnia", "Wywiew", "Nawiew", "Czerpnia"]);
+  assert.deepEqual(order("KS3 REL"), ["Czerpnia", "Nawiew", "Wywiew", "Wyrzutnia"]);
+  assert.deepEqual(order("WH4 XL"), ["Wywiew", "Nawiew", "Czerpnia", "Wyrzutnia"]);
+  for (const [model, left, right] of [
+    ["CL4 RER", ["Nawiew", "Wywiew"], ["Czerpnia", "Wyrzutnia"]],
+    ["CL4 REL", ["Czerpnia", "Wyrzutnia"], ["Nawiew", "Wywiew"]],
+    ["L6 SW", ["Nawiew", "Wywiew"], ["Czerpnia", "Wyrzutnia"]],
+  ] as const) {
+    const found = order(model);
+    assert.deepEqual([found.slice(0, 2).sort(), found.slice(2).sort()], [[...left], [...right]], model);
+  }
+});
+
+/** Height of a label on the drawing. */
+const y = (markup: string, text: string) =>
+  Number(markup.match(new RegExp(`<text[^>]*\\sy="?([\\d.]+)"?[^>]*>${text}<`))![1]);
+
+test("the streams cross in the rotor of a ceiling unit and go straight through an attic unit", () => {
+  const [ceiling, attic] = [draw({ model_id: "CL3 RER" }), draw({ model_id: "L6 SW" })];
+  for (const picture of [ceiling, attic]) assert.ok(y(picture, "Wywiew") < y(picture, "Nawiew"));
+  assert.ok(y(ceiling, "Czerpnia") < y(ceiling, "Wyrzutnia"));
+  assert.ok(y(attic, "Wyrzutnia") < y(attic, "Czerpnia"));
+});
+
+test("every model of the integration has its own drawing, and only an unknown one the general diagram", () => {
+  const cabinet = (model_id: string) => /class="cabinet"/.test(draw({ model_id }));
+  for (const model of MODELS) assert.ok(cabinet(model), model);
+  assert.ok(!cabinet("899999"));
+});
+
+test("every drawing shows every reading and has the names for a screen reader", () => {
+  for (const model_id of ["S7 SW RER", "KS3 RER", "KS3 REL", "WH4", "CL4 RER", "CL4 REL", "L6 SW"]) {
+    const picture = draw({ model_id });
+    for (const text of ["9,8°", "21,5°", "22,1°", "17,0°", "35%", "1652 rpm", "Rotor 5%", "0 W", "49%", "Filtr 31%", "Filtr"]) {
+      assert.ok(names(picture).includes(text), `${model_id}: ${text}`);
+    }
+    for (const name of ["Nawiew 21,5°", "Czerpnia 9,8°", "Wentylator nawiewu 35%, 1652 rpm", "Wentylator wywiewu 35%, 1652 rpm",
+      "Nagrzewnica 0 W", "Wilgotność wywiewu 49%", "Filtr nawiewu 31%", "Filtr wywiewu", "Rotor 5%"]) {
+      assert.ok(picture.replaceAll("\u00a0", " ").includes(`aria-label="${name}"`), `${model_id}: ${name}`);
+    }
+    assert.equal(spins(picture).length, 2, model_id);
+  }
+});
+
+test("no drawing breaks when the unit reports nothing", () => {
+  const set = Object.fromEntries(["outside_air_temperature", "supply_air_temperature", "extract_air_temperature", "exhaust_air_temperature",
+    "supply_air_fan_control_signal", "supply_air_fan_rpm", "exhaust_air_fan_control_signal", "exhaust_air_fan_rpm", "heat_exchanger_speed",
+    "electric_heater_power", "extract_air_humidity", "air_filter_operating_time"].map((key) => [key, null]));
+  for (const model_id of ["S7 SW RER", "KS3 REL", "WH4", "CL4 RER", "L6 SW", "899999"]) {
+    const picture = draw({ model_id, set });
+    assert.doesNotMatch(picture, /undefined|NaN|°|rpm|%<|class="coil|class="display"/, model_id);
+  }
+});
+
+test("a mirrored drawing has no mirrored text", () => {
+  for (const model_id of ["KS3 REL", "CL4 REL"]) {
+    const picture = draw({ model_id });
+    const mirrored = picture.slice(picture.indexOf("scale(-1 1)"), picture.indexOf("<!-- labels -->"));
+    assert.ok(mirrored.length > 0);
+    assert.doesNotMatch(mirrored, /<text/, model_id);
+  }
 });
 
 test("colours go from blue to red and stay within the scale", () => {

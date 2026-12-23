@@ -1,7 +1,7 @@
 import { nothing, svg, type TemplateResult } from "lit";
 import type { Side } from "../types.ts";
 import {
-  airCycle, airName, DEFS, fan, fanLabel, fanName, mirror, named, rotorText, stream, tappable, temperatureText, type View,
+  airCycle, cornerLabel, DEFS, fan, fanReading, mirror, rotorText, stream, tappable, type View,
 } from "./parts.ts";
 
 /** A diagram of the four air streams for units without their own drawing. It does not look like any cabinet. */
@@ -19,7 +19,7 @@ const LABEL = {
 } as const;
 
 export function neutral(side: Side, view: View): TemplateResult {
-  const { r, x } = view;
+  const { r } = view;
   const m = mirror(side);
   const inwards = airCycle(r.supplyFan);
   const outwards = airCycle(r.exhaustFan);
@@ -36,14 +36,9 @@ export function neutral(side: Side, view: View): TemplateResult {
       ${fan(440, 120, r.exhaustFan)}${fan(180, 270, r.supplyFan)}
     </g>
     <!-- labels -->
-    ${(["extract", "supply", "exhaust", "outside"] as const).map((air) => {
-      const { x: at, y, anchor } = LABEL[air];
-      return tappable(view, air, named(x.t(`air.${air}`), temperatureText(view, r.temps[air])), svg`
-        ${m.area(anchor === "start" ? 20 : 480, y - 20, 120, 60)}${airName(x, air, m.x(at), y, m[anchor])}
-        <g class="temps ${r.still ? "dim" : ""}"><text class="big" text-anchor=${m[anchor]} x=${m.x(at)} y=${y + 32}>${temperatureText(view, r.temps[air])}</text></g>`);
-    })}
-    ${tappable(view, "exhaustFan", fanName(view, "exhaustFan"), svg`${m.area(380, 76, 100, 134)}${fanLabel(view, "exhaustFan", m.x(440), 188)}`)}
-    ${tappable(view, "supplyFan", fanName(view, "supplyFan"), svg`${m.area(142, 226, 100, 134)}${fanLabel(view, "supplyFan", m.x(180), 338)}`)}
+    ${(["extract", "supply", "exhaust", "outside"] as const).map((air) => cornerLabel(view, m, air, LABEL[air]))}
+    ${fanReading(view, m, "exhaustFan", [380, 76, 100, 134], { x: 440, y: 188 })}
+    ${fanReading(view, m, "supplyFan", [142, 226, 100, 134], { x: 180, y: 338 })}
     ${r.rotor === undefined ? nothing : tappable(view, "rotor", rotorText(view), svg`
       <rect class="display" x="252" y="176" width="116" height="38" rx="4"></rect>
       ${m.area(245, 80, 130, 230)}<text class="mid light" x="310" y="201">${rotorText(view)}</text>`)}

@@ -101,7 +101,7 @@ for (const width of [320, 420, 1200]) {
     test(`nothing overlaps at ${width} px in ${language}`, async () => {
       const problems: string[] = [];
       for (const scene of await page.evaluate(() => preview.scenes)) {
-        for (const model of ["S7 SW RER", "S7 SW REL", "899999"]) {
+        for (const model of ["S7 SW RER", "S7 SW REL", "KS3 RER", "KS3 REL", "WH4", "CL4 RER", "CL4 REL", "L6 SW", "899999"]) {
           await show({ scene, model, language, width });
           problems.push(...(await page.evaluate(layoutProblems)).map((problem) => `${scene}, ${model}: ${problem}`));
         }
@@ -163,6 +163,10 @@ test("takes screenshots", async () => {
     ...(await page.evaluate(() => preview.scenes)).map((scene): [string, Show] => [scene, { scene }]),
     ["left-light", { scene: "shower", model: "S7 SW REL", theme: "light", language: "en" }],
     ["neutral", { model: "899999" }],
+    ["ceiling", { model: "CL4 RER" }],
+    ["attic", { model: "L6 SW" }],
+    ["kitchen", { model: "KS3 RER" }],
+    ["heatpump", { model: "WH4" }],
     ["phone", { width: 380, scene: "deicing" }],
     ["phone-heater-off", { width: 320, scene: "heater_off", model: "S7 SW REL" }],
     ["phone-light", { width: 320, theme: "light", language: "en", scene: "fireplace" }],
