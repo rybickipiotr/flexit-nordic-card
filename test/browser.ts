@@ -909,6 +909,8 @@ test("the chart shows when the unit was switched off", async () => {
   const box = (await slider().boundingBox())!;
   await page.mouse.move(box.x + box.width * (650 / 1440), box.y + 20);
   assert.match(await reads(), /^\d\d:\d\d Wyłączona /);
+  await page.mouse.move(box.x + box.width * (701 / 1440), box.y + 20);
+  assert.match(await reads(), /^\d\d:\d\d Uruchamianie wentylacji /);
   assert.equal(await chart().locator(".strip .alert").count(), 1);
   assert.equal(await chart().locator(".strip .warning").count(), 0);
   await page.mouse.move(0, 0);

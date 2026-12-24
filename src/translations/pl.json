@@ -10,7 +10,7 @@
   "state": {
     "name": "Stan",
     "normal": "Normalna praca",
-    "starting": "Uruchamianie",
+    "starting": "Uruchamianie wentylacji",
     "stopping": "Wyłączanie",
     "dehumidifying": "Osuszanie",
     "cooling": "Free cooling",

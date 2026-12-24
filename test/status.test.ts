@@ -60,7 +60,7 @@ test("states that differ only in the reason have one short name", () => {
   const names = (...states: string[]) => [...new Set(states.map((state) => plant(state).title))];
   assert.deepEqual(names("dehumidification_slope", "dehumidification_setpoint"), ["Osuszanie"]);
   assert.deepEqual(names("deicing_exhaust_temperature", "deicing_fan", "deicing_heat_exchanger"), ["Odszranianie"]);
-  assert.deepEqual(names("startup", "power_up"), ["Uruchamianie"]);
+  assert.deepEqual(names("startup", "power_up"), ["Uruchamianie wentylacji"]);
   assert.deepEqual(names("smoke_extract_exhaust", "smoke_extract_supply", "smoke_extract_supply_exhaust"), ["Oddymianie"]);
 });
 

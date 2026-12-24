@@ -10,7 +10,7 @@
   "state": {
     "name": "Status",
     "normal": "Normal operation",
-    "starting": "Starting",
+    "starting": "Starting the ventilation",
     "stopping": "Stopping",
     "dehumidifying": "Dehumidifying",
     "cooling": "Free cooling",
