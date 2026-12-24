@@ -147,7 +147,8 @@ const api = {
     hass.callWS = async <T,>(message: Record<string, unknown>) => {
       asked.push(message);
       if (api.history === "error") throw { code: "unknown_command", message: "Unknown command." };
-      return (api.history === "nothing" ? {} : history(hass, Date.now(), { cold: api.history !== "warm", stopped: api.history === "stopped" })) as T;
+      // Like Home Assistant, the first values are from exactly the time that was asked for.
+      return (api.history === "nothing" ? {} : history(hass, Date.parse(message.end_time as string), { cold: api.history !== "warm", stopped: api.history === "stopped" })) as T;
     };
     api.hass = hass;
     const card = document.createElement("flexit-nordic-card") as HTMLElement & {
