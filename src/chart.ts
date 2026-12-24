@@ -174,7 +174,7 @@ class FlexitNordicCardChart extends LitElement {
     const current = { supplyFan: r.supplyFan.percent, exhaustFan: r.exhaustFan.percent, rotor: r.rotor };
     const names = { supplyFan: x.t("air.supply"), exhaustFan: x.t("air.exhaust"), rotor: x.t("chart.rotor") };
     const speeds = SPEED.filter((key) => map[key]).map((key) => item(day?.speeds, key, names[key], current[key], x.p));
-    const humidity = map.humidity ? [item(day?.humidity, "humidity", x.t("air.extract"), r.humidity, x.p)] : [];
+    const humidity = map.humidity ? [item(day?.humidity, "humidity", x.t("settings.humidity"), r.humidity, x.p)] : [];
     const heaterW = cursor === undefined ? r.heaterW : now(day?.heater.power)?.w;
     const heater: Item[] = map.heater ? [{ key: "heater", name: x.t("drawing.heater"), text: heaterW === undefined ? "–" : x.watts(heaterW) }] : [];
     const span = cursor === undefined ? undefined : now(day?.spans);

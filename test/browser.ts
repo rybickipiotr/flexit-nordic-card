@@ -772,10 +772,10 @@ test("the third chart shows the humidity of the extract air", async () => {
   await showChart();
   const group = chart().getByRole("group", { name: "Wilgotność" });
   assert.equal(await group.locator("path").count(), 1);
-  assert.match((await group.innerText()).replace(/\s+/g, " "), /^Wilgotność Wywiew 49\s?% 40\s?% 50\s?% .*80\s?% /);
+  assert.match((await group.innerText()).replace(/\s+/g, " "), /^Wilgotność Wilgotność 49\s?% 40\s?% 50\s?% .*80\s?% /);
   const opened = card().evaluate((element) => new Promise((resolve) =>
     element.addEventListener("hass-more-info", (event) => resolve((event as CustomEvent).detail.entityId))));
-  await group.getByRole("button", { name: /Wywiew/ }).click();
+  await group.getByRole("button", { name: /Wilgotność/ }).click();
   assert.equal(await opened, "sensor.flexit_nordic_wilgotnosc");
   await report({ set: { extract_air_humidity: null } });
   await drawn();
@@ -805,7 +805,7 @@ test("all the charts show the same day and are read together, whichever the poin
     assert.equal(await reads(), now);
   }
   assert.equal(new Set(found).size, 1);
-  assert.match(found[0]!, /^\d\d:\d\d Odszranianie Czerpnia .*\d\d:\d\d Odszranianie Nawiew 40\s?% Wyrzutnia 90\s?% Rotor \d+\s?% .*\d\d:\d\d Odszranianie Wywiew 4\d\s?%/);
+  assert.match(found[0]!, /^\d\d:\d\d Odszranianie Czerpnia .*\d\d:\d\d Odszranianie Nawiew 40\s?% Wyrzutnia 90\s?% Rotor \d+\s?% .*\d\d:\d\d Odszranianie Wilgotność 4\d\s?%/);
 });
 
 test("the speeds can be read with the keyboard", async () => {
