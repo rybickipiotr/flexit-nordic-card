@@ -248,6 +248,15 @@ export const styles = css`
     align-items: center;
   }
   .fans .head { color: var(--secondary-text-color); text-align: center; }
+  .fan { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; gap: 8px; align-items: center; }
+  /* The mode that the unit is in now: a lighter row, a little wider than its text. */
+  .setting.active, .fan.active {
+    margin: 0 -8px;
+    padding: 0 8px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--primary-text-color) 16%, transparent);
+  }
+  .fan.active { margin-block: -4px; padding-block: 4px; }
   .number {
     display: inline-flex;
     border-radius: 10px;
@@ -266,6 +275,8 @@ export const styles = css`
     appearance: textfield;
   }
   .number input::-webkit-inner-spin-button { display: none; }
+  .target .number button { width: 48px; min-height: 48px; font-size: 24px; }
+  .target .number input { font-size: 18px; }
   .number span { color: var(--secondary-text-color); }
   .number:focus-within { outline: 2px solid var(--primary-color); }
   .number input:focus { outline: none; }
@@ -292,7 +303,8 @@ export const styles = css`
   @container (max-width: 400px) {
     .fans { grid-template-columns: 1fr 1fr; }
     .fans > span:first-child { display: none; }
-    .fans .mode { grid-column: 1 / -1; margin-bottom: -4px; }
+    .fan { row-gap: 4px; }
+    .fans .mode { grid-column: 1 / -1; }
     .fans .head { text-align: start; }
   }
 

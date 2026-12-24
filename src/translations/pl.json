@@ -55,7 +55,7 @@
   },
   "settings": {
     "name": "Ustawienia",
-    "temperature": "Temperatura",
+    "temperature": "Temperatura zadana",
     "fans": "Wentylatory",
     "fireplace": "Kominek",
     "humidity": "Wilgotność",
@@ -67,8 +67,7 @@
     "more": "Więcej: {name}"
   },
   "setting": {
-    "temperature": "Zadana",
-    "temperature_mode": "Zadana – {mode}",
+    "temperature_home": "Dom, Wysoki",
     "fireplace_time": "Czas trybu",
     "humidity_control": "Osuszanie powyżej zadanej",
     "humidity_home": "Zadana – Dom",
@@ -131,6 +130,7 @@
   "section": {
     "drawing": "Schemat",
     "status": "Stan",
+    "temperature": "Temperatura zadana",
     "modes": "Tryby",
     "indicators": "Wilgotność, filtr i pobór prądu",
     "chart": "Wykresy z ostatniej doby",

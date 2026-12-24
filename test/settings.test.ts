@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { findEntities } from "../src/entities.ts";
 import { texts } from "../src/localize.ts";
 import { read } from "../src/reading.ts";
-import { fit, saveCall, settings, type NumberControl, type Setting } from "../src/settings.ts";
+import { fit, saveCall, settings, target, type NumberControl, type Setting } from "../src/settings.ts";
 import { DEVICE, fixture, type FixtureOptions } from "./fixture.ts";
 
 function groups(options: FixtureOptions = {}, change?: (hass: ReturnType<typeof fixture>) => void) {
@@ -13,12 +13,16 @@ function groups(options: FixtureOptions = {}, change?: (hass: ReturnType<typeof 
 }
 const all = (...args: Parameters<typeof groups>) => groups(...args).flatMap((group) => group.settings);
 const one = (entity: string, ...args: Parameters<typeof groups>) => all(...args).find((item) => item.entity === entity)!;
+const temperature = (options: FixtureOptions = {}) => {
+  const hass = fixture(options);
+  return target(hass, DEVICE, read(hass, findEntities(hass, DEVICE), {}), texts(hass.locale.language));
+};
 const number = (setting: Setting) => setting.control as NumberControl;
 
 test("groups every setting of the unit once", () => {
   const list = groups();
   assert.deepEqual(list.map((group) => [group.name, group.settings.length]), [
-    ["Temperatura", 1],
+    ["Temperatura zadana", 2],
     ["Wentylatory", 10],
     ["Kominek", 1],
     ["Wilgotność", 6],
@@ -27,7 +31,7 @@ test("groups every setting of the unit once", () => {
     ["Nagrzewnica", 1],
   ]);
   const entities = list.flatMap((group) => group.settings.map((item) => item.entity));
-  assert.equal(new Set(entities).size, 28);
+  assert.equal(new Set(entities).size, 29);
 });
 
 test("the cooker hood mode is a mode and not a setting", () => {
@@ -35,7 +39,7 @@ test("the cooker hood mode is a mode and not a setting", () => {
 });
 
 test("a unit without some of the settings has only the rest", () => {
-  assert.deepEqual(groups({ upstreamOnly: true }).map((group) => group.name), ["Temperatura", "Wentylatory", "Kominek", "Nagrzewnica"]);
+  assert.deepEqual(groups({ upstreamOnly: true }).map((group) => group.name), ["Wentylatory", "Kominek", "Nagrzewnica"]);
   assert.equal(one("switch.flexit_nordic_grzejnik", { set: { electric_heater: "unavailable" } }), undefined);
   assert.equal(one("number.flexit_nordic_nawiew_dom", { set: { home_supply_fan_setpoint: "unknown" } }), undefined);
 });
@@ -43,6 +47,7 @@ test("a unit without some of the settings has only the rest", () => {
 test("nothing can be set while the unit is offline", () => {
   const offline = Object.fromEntries(Object.values(fixture().entities).map((entity) => [entity.translation_key!, "unavailable"]));
   assert.deepEqual(groups({ set: offline }), []);
+  assert.equal(temperature({ set: offline }), undefined);
 });
 
 test("a setting that the card does not know is shown with its name from Home Assistant", () => {
@@ -81,16 +86,47 @@ test("the options of a select have the names from Home Assistant", () => {
   });
 });
 
-test("the temperature names its mode only when it is certain which one the integration would change", () => {
-  const name = (preset_mode: string, hood = "off") =>
-    one("climate.flexit_nordic", { climate: { preset_mode }, set: { cooker_hood_mode: hood } }).name;
-  assert.deepEqual([name("away"), name("home")], ["Zadana – Poza domem", "Zadana – Dom"]);
-  for (const other of [name("high"), name("fireplace"), name("none"), name("high", "on"), name("home", "on")]) assert.equal(other, "Zadana");
+test("the temperature of every mode can be set, whatever the unit does now", () => {
+  const rows = (preset_mode: string) => groups({ climate: { preset_mode } })[0]!.settings.map((item) => [item.name, number(item).value]);
+  for (const mode of ["away", "home", "high", "fireplace"]) assert.deepEqual(rows(mode), [["Poza domem", 22], ["Dom, Wysoki", 23]]);
 });
 
-test("the temperature of another mode is another setting", () => {
-  const id = (preset_mode: string) => one("climate.flexit_nordic", { climate: { preset_mode } }).id;
-  assert.notEqual(id("away"), id("home"));
+test("the temperature of the present mode is the same setting as the one in the list", () => {
+  for (const [preset_mode, row] of [["away", 0], ["home", 1]] as const) {
+    const options = { climate: { preset_mode } };
+    assert.deepEqual(temperature(options), groups(options)[0]!.settings[row]);
+  }
+});
+
+test("the integration decides which temperature it is when that is not certain", () => {
+  const uncertain: FixtureOptions[] = [
+    { climate: { preset_mode: "high" } }, { climate: { preset_mode: "fireplace" } }, { climate: { preset_mode: "none" } },
+    { climate: { preset_mode: "home" }, set: { cooker_hood_mode: "on" } }, { set: { flexit_bacnet: "off" } },
+  ];
+  for (const options of uncertain) {
+    assert.deepEqual([temperature(options)!.entity, temperature(options)!.label], ["climate.flexit_nordic", "Temperatura zadana"]);
+  }
+});
+
+test("without entities of its own the temperature of the present mode is the one of the climate entity", () => {
+  const of = (preset_mode: string) => temperature({ upstreamOnly: true, climate: { preset_mode } })!;
+  assert.deepEqual([of("away").label, of("home").label], ["Temperatura zadana: Poza domem", "Temperatura zadana: Dom, Wysoki"]);
+  assert.deepEqual([of("away").entity, number(of("away")).value, number(of("home")).value], ["climate.flexit_nordic", 22, 23]);
+  assert.notEqual(of("away").id, of("home").id);
+});
+
+test("the settings of the present mode are marked", () => {
+  const marked = (options: FixtureOptions) => groups(options).flatMap((group) => [
+    ...(group.rows ?? []).filter((row) => row.active).map((row) => `${group.name}: ${row.name}`),
+    ...group.settings.filter((item) => item.active).map((item) => item.label),
+  ]);
+  const mode = (preset_mode: string) => marked({ climate: { preset_mode } });
+  assert.deepEqual(mode("away"), ["Temperatura zadana: Poza domem", "Wentylatory: Poza domem", "Wilgotność: Zadana – Poza domem"]);
+  assert.deepEqual(mode("home"), ["Temperatura zadana: Dom, Wysoki", "Wentylatory: Dom", "Wilgotność: Zadana – Dom"]);
+  assert.deepEqual(mode("high"), ["Temperatura zadana: Dom, Wysoki", "Wentylatory: Wysoki", "Wilgotność: Zadana – Wysoki"]);
+  assert.deepEqual(mode("fireplace"), ["Wentylatory: Kominek"]);
+  assert.deepEqual(marked({ climate: { preset_mode: "high" }, set: { cooker_hood_mode: "on" } }), ["Wentylatory: Okap"]);
+  assert.deepEqual(marked({ set: { flexit_bacnet: "off" } }), []);
 });
 
 test("a value is moved to the nearest step within the range", () => {
@@ -107,7 +143,9 @@ test("every kind of setting is saved with its own service", () => {
     const { domain, service, data } = saveCall(one(entity), value);
     return [`${domain}.${service}`, data];
   };
-  assert.deepEqual(call("climate.flexit_nordic", 21.5), ["climate.set_temperature", { entity_id: "climate.flexit_nordic", temperature: 21.5 }]);
+  const { domain, service, data } = saveCall(temperature({ upstreamOnly: true })!, 21.5);
+  assert.deepEqual([`${domain}.${service}`, data], ["climate.set_temperature", { entity_id: "climate.flexit_nordic", temperature: 21.5 }]);
+  assert.deepEqual(call("number.flexit_nordic_temperatura_dom", 21.5), ["number.set_value", { entity_id: "number.flexit_nordic_temperatura_dom", value: 21.5 }]);
   assert.deepEqual(call("number.flexit_nordic_nawiew_dom", 60), ["number.set_value", { entity_id: "number.flexit_nordic_nawiew_dom", value: 60 }]);
   assert.deepEqual(call("switch.flexit_nordic_free_cooling", false), ["switch.turn_off", { entity_id: "switch.flexit_nordic_free_cooling" }]);
   assert.deepEqual(call("switch.flexit_nordic_free_cooling", true), ["switch.turn_on", { entity_id: "switch.flexit_nordic_free_cooling" }]);

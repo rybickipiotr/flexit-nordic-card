@@ -17,7 +17,7 @@ Unofficial: not made, endorsed or supported by Flexit.
 - a cross-section of your unit with the temperatures, the fans, the rotor, the heater, the filter and the humidity;
   the card finds the unit and picks the drawing by its model and side, without any configuration
 - what the unit does now and why (from Home Assistant 2027.1)
-- the modes, and all the settings of the unit behind a button
+- the target temperature, the modes, and all the settings of the unit behind a button
 - [charts of the last 24 hours](#last-24-hours) behind a button: the temperatures, the power of the heater, the states of
   the unit, the speeds of the fans and the rotor, and the humidity
 - if you have them: the [power consumption](#power-consumption-optional-needs-a-separate-meter) from your own meter, and
@@ -61,11 +61,11 @@ now being added to the integration, so a newer Home Assistant shows more on the 
 
 | Home Assistant | What the card shows |
 |---|---|
-| 2024.11 | the drawing, the modes, the filter, the charts of the temperatures, the heater and the speeds, and the settings of the temperature, the fans and the heater |
+| 2024.11 | the drawing, the modes, the filter, the charts of the temperatures, the heater and the speeds, the target temperature of the current mode, and the settings of the fans and the heater |
 | 2025.3 | also the mode of the cooker hood and the setting of how long the fireplace mode lasts |
 | 2026.11 | also the humidity of the extract air and its chart |
 | 2027.1, not released yet | also what the unit does and why, for example dehumidifying or deicing, and the coloured strip of these states below the temperatures |
-| in no version yet, still to be proposed | also the settings of the humidity, the rapid humidity rise and the free cooling, and the time between the changes of the filter as set in the unit; until then the card assumes 6 months, or your `filter_months` |
+| in no version yet, still to be proposed | also the settings of the temperature of each mode, the humidity, the rapid humidity rise and the free cooling, and the time between the changes of the filter as set in the unit; until then the card assumes 6 months, or your `filter_months` |
 
 The pictures here show a card that has all of it.
 
@@ -143,7 +143,7 @@ The button *Settings* at the bottom of the card unfolds everything that the inte
   <img src="https://raw.githubusercontent.com/rybickipiotr/flexit-nordic-card/main/docs/images/settings-light.png" alt="The settings of a Nordic S7">
 </picture>
 
-- **Temperature**: the setpoint of the current mode, *Home* or *Away*
+- **Target temperature**: one for *Away* and one for *Home* and *High*, because the unit has only these two
 - **Fans**: the speed of the supply and the extract fan in every mode
 - **Fireplace**: how long the mode lasts
 - **Humidity**: dehumidification above a setpoint, separately for *Home*, *Away* and *High*, with its delay and longest time
@@ -152,8 +152,8 @@ The button *Settings* at the bottom of the card unfolds everything that the inte
 - **Heater**: whether the unit may heat the supply air when needed
 
 The limits and the steps come from the integration, and a change is sent to the unit a second after the last tap. What
-your unit does not have is left out. The settings of the humidity, the rapid humidity rise and the free cooling are not in
-Home Assistant yet, see [Version of Home Assistant](#version-of-home-assistant).
+your unit does not have is left out. The settings that belong to the current mode are in a lighter row. The settings of the
+temperature of each mode, the humidity, the rapid humidity rise and the free cooling are not in Home Assistant yet, see [Version of Home Assistant](#version-of-home-assistant).
 
 To hide the settings, use `show_settings: false`.
 
@@ -169,9 +169,9 @@ All of them are optional, and all but `entities` and `show_settings` are in the 
 | `intake_entity` | – | a valve from outside the Flexit integration, see [Air intake](#air-intake-optional-needs-your-own-valve) |
 | `intake_name` | *Source of the air* | the heading of its buttons |
 | `intake_positions` | all the states | a list of `state` and `name`, in the order of the buttons |
-| `hide` | – | a list of sections: `drawing`, `status`, `modes`, `indicators`, `chart`, `settings` |
+| `hide` | – | a list of sections: `drawing`, `status`, `temperature`, `modes`, `indicators`, `chart`, `settings` |
 | `show_settings` | `true` | `false` is the same as `settings` in `hide` |
-| `read_only` | `false` | hides everything that changes the unit, and only shows the position of the intake valve |
+| `read_only` | `false` | hides everything that changes the unit, and only shows the target temperature and the position of the intake valve |
 | `filter_months` | as set in the unit, otherwise 6 | time between the changes of the filter |
 | `filter_warning_days`, `filter_alert_days` | `30`, `0` | the filter turns yellow and red when no more days than this are left |
 | `humidity_alert_below`, `humidity_warning_below`, `humidity_warning_above`, `humidity_alert_above` | `20`, `30`, `50`, `60` | limits of the colours of the humidity, in percent |

@@ -76,7 +76,7 @@ function layoutProblems(): string[] {
     if (box.width && (box.left < frame.left - 1 || box.right > frame.right + 1)) {
       problems.push(`<${element.localName} class="${element.className}"> sticks out of the card`);
     }
-    if ((["button", "input", "legend"].includes(element.localName) || element.matches(".fans > span")) && element.scrollWidth > element.clientWidth + 1) {
+    if ((["button", "input", "legend"].includes(element.localName) || element.matches(".fans span")) && element.scrollWidth > element.clientWidth + 1) {
       problems.push(`the text of ${element.localName} "${element.ariaLabel ?? element.textContent!.trim()}" is cut`);
     }
   }
@@ -373,7 +373,7 @@ test("the settings are folded until they are wanted", async () => {
   assert.equal(await field(FAN).count(), 0);
   await button("Ustawienia").click();
   assert.equal(await button("Ustawienia").getAttribute("aria-expanded"), "true");
-  assert.equal(await card().getByRole("spinbutton").count(), 24);
+  assert.equal(await card().getByRole("spinbutton").count(), 26);
   assert.equal(await card().getByRole("switch").count(), 3);
   assert.equal(await card().getByRole("combobox").count(), 1);
   await button("Ustawienia").click();
@@ -496,10 +496,83 @@ test("a switch, a list and the temperature are saved", async () => {
   await page.clock.fastForward(10);
   await card().getByRole("combobox").selectOption("room_max");
   await page.clock.fastForward(10);
-  await button("Mniej: Temperatura: Zadana – Poza domem").click();
+  await button("Mniej: Temperatura zadana: Dom, Wysoki").click();
   await page.clock.fastForward(1_100);
-  assert.deepEqual(await calls(), ["switch turn_off", "select select_option room_max", "climate set_temperature 21.5"]);
+  assert.deepEqual(await calls(), ["switch turn_off", "select select_option room_max", "number set_value 22.5"]);
 });
+
+const TARGET = "Temperatura zadana: Poza domem";
+const middle = async (name: string) => {
+  const { y, height } = (await card().getByText(name, { exact: true }).first().boundingBox())!;
+  return y + height / 2;
+};
+
+for (const width of [320, 760, 1200]) {
+  test(`the temperature is between the status and the modes at ${width} px, in one row with its buttons`, async () => {
+    await show({ width });
+    assert.equal(await field(TARGET).inputValue(), "22.0");
+    const row = await middle("Temperatura zadana");
+    assert.ok((await middle("Stan")) < row && row < (await middle("Tryb")));
+    for (const name of [`Mniej: ${TARGET}`, `Więcej: ${TARGET}`]) {
+      const box = (await button(name).boundingBox())!;
+      assert.ok(Math.abs(box.y + box.height / 2 - row) <= 1 && box.width >= 44 && box.height >= 44, JSON.stringify(box));
+    }
+  });
+}
+
+test("the temperature is set without the settings, also through the climate entity", async () => {
+  for (const [options, call] of [[{}, "number set_value 21"], [{ show_settings: false }, "number set_value 21"], [{ scene: "upstream" }, "climate set_temperature 21"]] as const) {
+    await show(options);
+    await button(`Mniej: ${TARGET}`).click();
+    await button(`Mniej: ${TARGET}`).click();
+    await page.clock.fastForward(1_100);
+    assert.deepEqual(await calls(), [call]);
+  }
+});
+
+test("both places show the temperature that was asked for", async () => {
+  await open();
+  assert.equal(await field(TARGET).count(), 2);
+  await button(`Więcej: ${TARGET}`).first().click();
+  for (const input of await field(TARGET).all()) assert.equal(await input.inputValue(), "22.5");
+  await page.clock.fastForward(1_100);
+  assert.deepEqual(await calls(), ["number set_value 22.5"]);
+});
+
+test("a temperature that could not be set says so below it", async () => {
+  await show();
+  await page.evaluate(() => { preview.failAt = 1; });
+  await button(`Więcej: ${TARGET}`).click();
+  await page.clock.fastForward(1_100);
+  await card().getByRole("alert").waitFor();
+  await page.evaluate(() => { preview.failAt = 0; });
+  assert.equal(await card().getByRole("alert").count(), 1);
+  const alert = (await card().getByRole("alert").boundingBox())!.y;
+  assert.ok((await middle("Temperatura zadana")) < alert && alert < (await middle("Tryb")));
+  assert.equal(await field(TARGET).inputValue(), "22.0");
+});
+
+test("read_only shows the temperature without buttons, and it can be hidden", async () => {
+  await show({ read_only: true });
+  assert.match(await text(), /Temperatura zadana\s+22,0 °C/);
+  assert.equal(await card().getByRole("spinbutton").count(), 0);
+  await show({ hide: ["temperature"] });
+  assert.doesNotMatch(await text(), /Temperatura zadana/);
+  await show({ scene: "offline" });
+  assert.doesNotMatch(await text(), /Temperatura zadana/);
+});
+
+for (const theme of ["dark", "light"]) {
+  test(`the settings of the present mode stand out in the ${theme} theme`, async () => {
+    await open({ theme });
+    const marked = () => card().locator(".settings .active").evaluateAll((list) => list.map((item) => item.querySelector("span")!.textContent));
+    assert.deepEqual(await marked(), ["Poza domem", "Poza domem", "Zadana – Poza domem"]);
+    const [on, off] = await card().locator(".settings .setting:has(span)").evaluateAll((list) => list.slice(0, 2).map((item) => getComputedStyle(item).backgroundColor));
+    assert.notEqual(on, off);
+    await report({ ...HOME });
+    assert.deepEqual(await marked(), ["Dom, Wysoki", "Dom", "Zadana – Dom"]);
+  });
+}
 
 test("a setting that could not be changed says so and returns to the real value", async () => {
   await open();

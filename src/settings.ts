@@ -1,8 +1,8 @@
 import { deviceEntities } from "./entities.ts";
 import type { TextKey, Texts } from "./localize.ts";
-import type { ServiceCall } from "./modes.ts";
+import { activeMode, type ServiceCall } from "./modes.ts";
 import type { Reading } from "./reading.ts";
-import type { EntityState, Hass } from "./types.ts";
+import type { EntityState, Hass, Mode } from "./types.ts";
 
 export type Value = number | boolean | string;
 
@@ -32,11 +32,14 @@ export interface Setting {
   name: string;
   /** Clear also without the group. */
   label: string;
+  /** It belongs to the mode that the unit is in now. */
+  active?: boolean;
   control: NumberControl | SwitchControl | SelectControl;
 }
 
 export interface FanRow {
   name: string;
+  active: boolean;
   supply?: Setting;
   extract?: Setting;
 }
@@ -48,13 +51,31 @@ export interface Group {
   rows?: FanRow[];
 }
 
-const FANS: [mode: TextKey, key: string][] = [
-  ["mode.away", "away"],
-  ["mode.home", "home"],
-  ["mode.high", "high"],
-  ["mode.fireplace", "fireplace"],
-  ["mode.hood", "cooker_hood"],
+const FANS: [mode: Mode, key: string][] = [
+  ["away", "away"],
+  ["home", "home"],
+  ["high", "high"],
+  ["fireplace", "fireplace"],
+  ["hood", "cooker_hood"],
 ];
+
+/**
+ * The unit has only two temperatures. High uses the one of Home; the fireplace and the cooker hood
+ * use the one of the mode behind them, which the unit does not tell.
+ */
+const TEMPERATURES: Record<string, TextKey> = {
+  "number.temperature_setpoint_away": "mode.away",
+  "number.temperature_setpoint_home": "setting.temperature_home",
+};
+
+/** The settings that hold only in some of the modes. */
+const IN_MODES: Record<string, Mode[]> = {
+  "number.temperature_setpoint_away": ["away"],
+  "number.temperature_setpoint_home": ["home", "high"],
+  "number.humidity_setpoint_away": ["away"],
+  "number.humidity_setpoint_home": ["home"],
+  "number.humidity_setpoint_high": ["high"],
+};
 
 /** The settings that the card has a short name for, by domain and translation key. */
 const GROUPS: [name: TextKey, settings: Record<string, TextKey>][] = [
@@ -83,8 +104,8 @@ const GROUPS: [name: TextKey, settings: Record<string, TextKey>][] = [
   ["settings.heater", { "switch.electric_heater": "setting.heater_enabled" }],
 ];
 
-/** The mode buttons already control these. */
-const MODES = ["switch.cooker_hood_mode"];
+/** The mode buttons and the temperature above them already control these. */
+const ABOVE = ["switch.cooker_hood_mode", "climate"];
 
 /** Everything that can be set on this unit; what it does not have or report is left out. */
 export function settings(hass: Hass, deviceId: string, r: Reading, x: Texts): Group[] {
@@ -99,28 +120,33 @@ export function settings(hass: Hass, deviceId: string, r: Reading, x: Texts): Gr
     if (group.settings.length) list.push(group);
   };
 
-  const temperature = climateSetting(hass, take("climate"), r, x);
-  add({ name: x.t("settings.temperature"), settings: temperature ? [temperature] : [] });
-
-  const fans = x.t("settings.fans");
-  const rows = FANS.map(([mode, key]): FanRow => {
-    const name = x.t(mode);
-    const fan = (direction: "supply" | "extract") =>
-      setting(hass, take(`number.${key}_${direction}_fan_setpoint`), fans, `${name}, ${x.t(`air.${direction}`)}`);
-    return { name, supply: fan("supply"), extract: fan("extract") };
-  }).filter((row) => row.supply || row.extract);
-  add({ name: fans, settings: rows.flatMap((row) => [row.supply, row.extract]).filter((item) => item !== undefined), rows });
-
-  for (const [name, known] of GROUPS) {
+  const mode = activeMode(r);
+  const known = (name: TextKey, keys: Record<string, TextKey>) => {
     const group = x.t(name);
     add({
       name: group,
-      settings: Object.entries(known).flatMap(([key, text]) => setting(hass, take(key), group, x.t(text)) ?? []),
+      settings: Object.entries(keys).flatMap(([key, text]) => {
+        const found = setting(hass, take(key), group, x.t(text));
+        return found ? [IN_MODES[key]?.includes(mode!) ? { ...found, active: true } : found] : [];
+      }),
     });
-  }
+  };
+
+  known("settings.temperature", TEMPERATURES);
+
+  const fans = x.t("settings.fans");
+  const rows = FANS.map(([fanMode, key]): FanRow => {
+    const name = x.t(`mode.${fanMode}`);
+    const fan = (direction: "supply" | "extract") =>
+      setting(hass, take(`number.${key}_${direction}_fan_setpoint`), fans, `${name}, ${x.t(`air.${direction}`)}`);
+    return { name, active: fanMode === mode, supply: fan("supply"), extract: fan("extract") };
+  }).filter((row) => row.supply || row.extract);
+  add({ name: fans, settings: rows.flatMap((row) => [row.supply, row.extract]).filter((item) => item !== undefined), rows });
+
+  for (const [name, keys] of GROUPS) known(name, keys);
 
   // Other models and later releases of the integration can have more.
-  for (const key of MODES) left.delete(key);
+  for (const key of ABOVE) left.delete(key);
   const other = x.t("settings.other");
   const device = hass.devices[deviceId];
   add({
@@ -164,23 +190,29 @@ function numberControl(value: number, min: unknown, max: unknown, step: unknown,
 }
 
 /**
- * The integration changes the temperature of the mode Away or Home, whichever is behind the present
- * one. That is certain only in these two modes, so only then the setting names it.
+ * The temperature that the unit keeps now. Its climate entity changes the one of Away or of Home,
+ * whichever is behind the present mode. That is certain only in these two modes, so only then it
+ * can be the same setting as in the list, and only then it is named.
  */
-function climateSetting(hass: Hass, state: EntityState | undefined, r: Reading, x: Texts): Setting | undefined {
-  if (!state || !r.online) return undefined;
-  const { temperature, min_temp, max_temp, target_temp_step, temperature_unit } = state.attributes;
+export function target(hass: Hass, deviceId: string, r: Reading, x: Texts): Setting | undefined {
+  if (!r.online) return undefined;
+  const entities = deviceEntities(hass, deviceId);
+  const mode = activeMode(r);
+  const key = mode === "away" || mode === "home" ? `number.temperature_setpoint_${mode}` : undefined;
+  const group = x.t("settings.temperature");
+  const own = key && setting(hass, hass.states[entities.get(key) ?? ""], group, x.t(TEMPERATURES[key]!));
+  if (own) return { ...own, active: true };
+
+  const state = hass.states[entities.get("climate") ?? ""];
+  const { temperature, min_temp, max_temp, target_temp_step, temperature_unit } = state?.attributes ?? {};
+  if (!state || typeof temperature !== "number") return undefined;
   const unit = temperature_unit ?? hass.config?.unit_system.temperature;
-  const control =
-    typeof temperature === "number" ? numberControl(temperature, min_temp, max_temp, target_temp_step ?? 0.5, unit) : undefined;
-  if (!control) return undefined;
-  const mode = !r.hood && !r.off && (r.preset === "away" || r.preset === "home") ? r.preset : undefined;
-  const name = mode ? x.t("setting.temperature_mode", { mode: x.t(`mode.${mode}`) }) : x.t("setting.temperature");
-  return {
+  const control = numberControl(temperature, min_temp, max_temp, target_temp_step ?? 0.5, unit);
+  return control && {
     id: `${state.entity_id} ${r.preset}`,
     entity: state.entity_id,
-    name,
-    label: `${x.t("settings.temperature")}: ${name}`,
+    name: group,
+    label: key ? `${group}: ${x.t(TEMPERATURES[key]!)}` : group,
     control,
   };
 }

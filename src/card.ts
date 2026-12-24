@@ -11,7 +11,7 @@ import { filterLimits, humidityLimits, indicators, levels, type Indicator, type 
 import { resolveUnit } from "./model.ts";
 import { activeMode, availableModes, commands, failure } from "./modes.ts";
 import { read, type Reading } from "./reading.ts";
-import { fit, saveCall, settings, type FanRow, type Group, type NumberControl, type Setting, type Value } from "./settings.ts";
+import { fit, saveCall, settings, target, type FanRow, type Group, type NumberControl, type Setting, type Value } from "./settings.ts";
 import { headline } from "./status.ts";
 import { styles } from "./styles.ts";
 import type { CardConfig, DeviceEntry, Hass, Mode, Section } from "./types.ts";
@@ -53,7 +53,8 @@ class FlexitNordicCard extends LitElement {
   declare open: boolean;
   /** The charts are unfolded. */
   declare chartOpen: boolean;
-  declare settingMessage?: string;
+  /** What went wrong with a setting, and which one it was. */
+  declare settingMessage?: { label: string; text: string };
   /** The position of the intake valve that was asked for, until its entity reports it. */
   declare moving?: string;
   declare intakeMessage?: string;
@@ -71,7 +72,7 @@ class FlexitNordicCard extends LitElement {
   private failedAt = 0;
   private observer?: IntersectionObserver;
   private readonly drafts = new Drafts({
-    find: (id) => this.groups().flatMap((group) => group.settings).find((setting) => setting.id === id),
+    find: (id) => this.settings().find((setting) => setting.id === id),
     save: (setting, value) => {
       const { domain, service, data } = saveCall(setting, value);
       return this.hass!.callService(domain, service, data);
@@ -79,9 +80,10 @@ class FlexitNordicCard extends LitElement {
     changed: () => this.requestUpdate(),
     failed: (name, error) => {
       const x = texts(this.hass!.locale.language);
-      this.settingMessage = error
+      const text = error
         ? x.t("error.setting", { name, reason: failure(error) ?? x.t("error.connection") })
         : x.t("error.setting_timeout", { name });
+      this.settingMessage = { label: name, text };
     },
   });
 
@@ -178,18 +180,21 @@ class FlexitNordicCard extends LitElement {
 
     const map = findEntities(hass, device.id, config.entities);
     const shown = (section: Section) => !config.hide?.includes(section);
-    const groups = config.read_only || config.show_settings === false || !shown("settings") ? [] : this.groups();
+    const valve = intake(hass, config, x);
+    const r = read(hass, map, config);
+    const groups = config.read_only || config.show_settings === false || !shown("settings") ? [] : settings(hass, device.id, r, x);
+    const temperature = shown("temperature") ? target(hass, device.id, r, x) : undefined;
     this.watched = [
       ...Object.values(map),
       ...groups.flatMap((group) => group.settings.map((setting) => setting.entity)),
+      ...(temperature ? [temperature.entity] : []),
       ...(config.power_entity ? [config.power_entity] : []),
       ...(config.intake_entity ? [config.intake_entity] : []),
     ];
-    const valve = intake(hass, config, x);
-    const r = read(hass, map, config);
     const side = [
       // Without this the card of an offline unit would be a mystery.
       shown("status") || !r.online ? this.renderStatus(r, x) : nothing,
+      temperature ? this.renderTarget(temperature, x) : nothing,
       shown("modes") && !config.read_only && r.online ? this.renderModes(r, map, x) : nothing,
       valve ? this.renderIntake(valve, x) : nothing,
       shown("indicators") ? this.renderIndicators(r, map, x) : nothing,
@@ -209,7 +214,7 @@ class FlexitNordicCard extends LitElement {
                 : nothing}
             </section>`
           : nothing}
-        ${groups.length ? this.renderSettings(groups, x) : nothing}
+        ${groups.length ? this.renderSettings(groups, temperature, x) : nothing}
       </div>
     </ha-card>`;
   }
@@ -242,6 +247,21 @@ class FlexitNordicCard extends LitElement {
         ${text ? html`<p>${text}</p>` : nothing}
       </section>
       ${filter ? html`<p class="notice">${filter}</p>` : nothing}`;
+  }
+
+  private renderTarget(setting: Setting, x: Texts) {
+    const name = x.t("settings.temperature");
+    if (this.config!.read_only) {
+      const { value, decimals, unit } = setting.control as NumberControl;
+      return html`<section class="indicators">
+        <div class="indicator"><button class="row" @click=${() => this.openDetails(setting.entity)}><span>${name}</span><b>${x.n(value, decimals)} ${unit}</b></button></div>
+      </section>`;
+    }
+    const message = this.settingMessage?.label === setting.label ? this.settingMessage.text : undefined;
+    return html`<section>
+      <div class="setting target"><h3>${name}</h3>${this.renderControl(setting, x)}</div>
+      ${message ? html`<p class="notice" role="alert">${message}</p>` : nothing}
+    </section>`;
   }
 
   private renderModes(r: Reading, map: EntityMap, x: Texts) {
@@ -350,10 +370,12 @@ class FlexitNordicCard extends LitElement {
     </button>`;
   }
 
-  private renderSettings(groups: Group[], x: Texts) {
+  private renderSettings(groups: Group[], temperature: Setting | undefined, x: Texts) {
+    // The temperature above the modes says it itself.
+    const message = this.settingMessage?.label === temperature?.label ? undefined : this.settingMessage?.text;
     return html`<section class="settings">
       ${this.renderToggle(x.t("settings.name"), this.open, () => (this.open = !this.open))}
-      ${this.settingMessage ? html`<p class="notice" role="alert">${this.settingMessage}</p>` : nothing}
+      ${message ? html`<p class="notice" role="alert">${message}</p>` : nothing}
       ${this.open
         ? html`<div class="groups">
             ${groups.map(
@@ -371,12 +393,12 @@ class FlexitNordicCard extends LitElement {
     const cell = (setting: Setting | undefined) => html`<div>${setting ? this.renderControl(setting, x) : nothing}</div>`;
     return html`<div class="fans">
       <span></span><span class="head">${x.t("air.supply")}</span><span class="head">${x.t("air.extract")}</span>
-      ${rows.map((row) => html`<span class="mode">${row.name}</span>${cell(row.supply)}${cell(row.extract)}`)}
+      ${rows.map((row) => html`<div class="fan ${row.active ? "active" : ""}"><span class="mode">${row.name}</span>${cell(row.supply)}${cell(row.extract)}</div>`)}
     </div>`;
   }
 
   private renderSetting(setting: Setting, x: Texts) {
-    return html`<div class="setting ${setting.control.kind === "select" ? "wide" : ""}"><span>${setting.name}</span>${this.renderControl(setting, x)}</div>`;
+    return html`<div class="setting ${setting.control.kind === "select" ? "wide" : ""} ${setting.active ? "active" : ""}"><span>${setting.name}</span>${this.renderControl(setting, x)}</div>`;
   }
 
   private renderControl(setting: Setting, x: Texts) {
@@ -435,12 +457,14 @@ class FlexitNordicCard extends LitElement {
     this.drafts.set(setting, value, delay);
   }
 
-  private groups(): Group[] {
+  /** Everything that can be set, also when it is not on the screen. */
+  private settings(): Setting[] {
     const { hass, config } = this;
     const device = hass && config && pickDevice(hass, config).device;
     if (!device) return [];
     const r = read(hass, findEntities(hass, device.id, config.entities), config);
-    return settings(hass, device.id, r, texts(hass.locale.language));
+    const x = texts(hass.locale.language);
+    return [target(hass, device.id, r, x) ?? [], settings(hass, device.id, r, x).flatMap((group) => group.settings)].flat();
   }
 
   private choose(mode: Mode, r: Reading, map: EntityMap, x: Texts): void {

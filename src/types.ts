@@ -37,7 +37,7 @@ export type Side = "left" | "right";
 
 export type Mode = "away" | "home" | "high" | "fireplace" | "hood" | "off";
 
-export const SECTIONS = ["drawing", "status", "modes", "indicators", "chart", "settings"] as const;
+export const SECTIONS = ["drawing", "status", "temperature", "modes", "indicators", "chart", "settings"] as const;
 export type Section = (typeof SECTIONS)[number];
 
 export interface CardConfig {

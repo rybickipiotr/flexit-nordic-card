@@ -55,7 +55,7 @@
   },
   "settings": {
     "name": "Settings",
-    "temperature": "Temperature",
+    "temperature": "Target temperature",
     "fans": "Fans",
     "fireplace": "Fireplace",
     "humidity": "Humidity",
@@ -67,8 +67,7 @@
     "more": "More: {name}"
   },
   "setting": {
-    "temperature": "Setpoint",
-    "temperature_mode": "Setpoint – {mode}",
+    "temperature_home": "Home, High",
     "fireplace_time": "Duration",
     "humidity_control": "Dehumidify above the setpoint",
     "humidity_home": "Setpoint – Home",
@@ -131,6 +130,7 @@
   "section": {
     "drawing": "Drawing",
     "status": "Status",
+    "temperature": "Target temperature",
     "modes": "Modes",
     "indicators": "Humidity, filter and power",
     "chart": "Charts of the last 24 hours",

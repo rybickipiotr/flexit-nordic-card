@@ -43,6 +43,8 @@ const NEW_ENTITIES: typeof ENTITIES = [
   ["switch.flexit_nordic_osuszanie", "dehumidification_setpoint_control", "on"],
   ["binary_sensor.flexit_nordic_osuszanie_wzrost", "dehumidification_by_slope", "off"],
   ["binary_sensor.flexit_nordic_free_cooling", "free_cooling_active", "off"],
+  ["number.flexit_nordic_temperatura_poza_domem", "temperature_setpoint_away", "22.0", "°C", [10, 30, 0.5]],
+  ["number.flexit_nordic_temperatura_dom", "temperature_setpoint_home", "23.0", "°C", [10, 30, 0.5]],
   ["number.flexit_nordic_wilgotnosc_dom", "humidity_setpoint_home", "70.0", "%", [30, 100, 1]],
   ["number.flexit_nordic_wilgotnosc_poza_domem", "humidity_setpoint_away", "80.0", "%", [30, 100, 1]],
   ["number.flexit_nordic_wilgotnosc_wysoki", "humidity_setpoint_high", "100.0", "%", [30, 100, 1]],
@@ -118,7 +120,8 @@ export function fixture(options: FixtureOptions = {}): Hass {
     preset_mode: "away",
     preset_modes: ["away", "home", "high", "fireplace"],
     current_temperature: 0,
-    temperature: 22,
+    // As the integration does it, which knows only two temperatures.
+    temperature: (options.climate?.preset_mode ?? "away") === "away" ? 22 : 23,
     min_temp: 10,
     max_temp: 30,
     target_temp_step: 0.5,
